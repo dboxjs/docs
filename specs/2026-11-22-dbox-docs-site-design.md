@@ -4,7 +4,7 @@
 
 ## Why
 
-dbox is the d3 chart library Vpress draws with. Its 0.2.0 release (the restyle) is merged and tagged on GitHub, and goes to npm once Alecs runs the publish script.
+dbox is the d3 chart library Vpress draws with. Its 0.2.0 release (the restyle) is merged on GitHub, and the six chart packages are tagged `v0.2.0`. Core's tag and the npm release both come from `release/publish.sh` when Alecs runs it.
 
 Nothing documents it. There are three stale attempts, and none of them is published:
 - `core/docs`, a docsify page covering only the chart and bars;
@@ -30,6 +30,7 @@ This is the first of three projects, in an order agreed on 2026-11-22. The secon
 
 - **The two Vpress projects:** Vpress's docs and its agent contract.
 - **Changing what dbox does.** Writing the types will turn up bugs and gaps. Those get filed as issues on `dboxjs/core`, not fixed here: the types describe what dbox does today.
+  - **One exception, decided by Alecs on 2026-11-22 ("fix first"):** dbox 0.2.1 fixes the three things that made the documented way to use dbox fail. They are loading from plain script tags, `.end()`, and the dead bundler entry fields (see Constraints). These fixes are already done on branches.
 - **Other dbox work:** the d3 7 upgrade (#74) and #75 item 9 (inline styles to class rules).
 - **Packages outside 0.2.0.** These get one page that lists them as not maintained:
   - treemap, radar and distro;
@@ -66,15 +67,26 @@ This is the first of three projects, in an order agreed on 2026-11-22. The secon
   - `d3` (v4);
   - `_` (lodash);
   - `topojson`;
-  - `textures`;
-  - `L` (Leaflet);
-  - d3-tip.
+  - d3-tip;
+  - `L` (Leaflet).
 
-  The quickstart and every example must load them exactly as a reader's page would.
+  `textures` is listed as a dependency but never used. The quickstart and every example must load the globals exactly as a reader's page would.
+- **Three bugs found while reviewing this design, fixed first, in dbox 0.2.1:** done on the `fix/0.2.1-loading` branches of `dboxjs/core` and `dboxjs/leaflet`, not merged or pushed.
+  - **Script tags failed:** a page that loaded dbox with plain script tags threw `require is not defined`, and `dbox` stayed empty. The bundle called `require('d3-tip')` and `require('leaflet')` at load time even when running as a browser global. 0.1.9 had the same bug.
+    - The fix: both are now imports, so the bundle takes them from `require`, from AMD, or from the page's `d3.tip` and `L`, the same way it takes d3 and lodash.
+  - **`.end()` was missing:** none of the six 0.2 layers had it, though the README and old docs teach `….layer(dbox.bars)….end().draw()`. That chain threw a TypeError.
+    - The fix: `chart.layer()` now gives any layer without an `.end()` one that returns the chart.
+  - **Dead bundler fields:** `package.json` named `dist/dbox.mjs` as `module` and `jsnext:main`, a file that was never built.
+    - The fix: both fields are removed, so bundlers use `main`, the tested UMD build.
+
+  A new test page loads dbox with nothing but script tags, with no `window.require` stand-in, and checks all three. Each check failed before its fix, and core's suite passes at 98 of 98.
+- **The site teaches 0.2.1 or later,** because 0.2.0 has these bugs.
 - **Releases the site waits on:**
   - dbox 0.2.0 isn't on npm yet. It waits on Alecs turning on npm two-factor and running `release/publish.sh`.
-  - The types (below) need a 0.2.1 release.
-  - Until both are on npm, the site builds against git tags (`github:dboxjs/core#v0.2.x`). How is the builder's call.
+  - 0.2.1 (the fixes above) can follow it straight away. It's core plus `@dboxjs/leaflet`.
+  - The types (below) come in a 0.2.2, so the fixes don't wait for them (Claude's call).
+  - Core has no `v0.2.0` tag yet. `publish.sh` makes core's release commit and tag, and it refuses to run if core's `package.json` or `dist` has changed since. So the types branch merges into core's master only after Alecs has run `publish.sh` (Claude's call).
+  - Until dbox 0.2.x is on npm, the site pins core and the chart packages to exact commit hashes on GitHub. How is the builder's call.
 - **Approvals:** these each need Alecs's OK at the time:
   - pushing;
   - changing repo settings (turning on Pages, archiving repos);
@@ -100,8 +112,18 @@ This is the first of three projects, in an order agreed on 2026-11-22. The secon
   - **What they cover:** core's chart methods and config, and the methods and options of each of the six chart packages' layers.
   - **Where they go:** a declarations file in core (for example `index.d.ts`), with `"types"` set in `package.json`.
   - **How they're checked:** `test/visual/cases.js` gets `// @ts-check`, and `npm test` gets a `tsc --noEmit --checkJs` step. Those 12 gallery cases are what the 92 browser tests already draw, so a declaration that doesn't match real use fails core's suite.
-  - **Release:** the types ship as dbox 0.2.1.
-- **The types declare only the public surface.** `chart.js` has 28 methods, and some are internal: `init`, `scales`, `setScales`, `loadData`, `initLayers`, `drawSVG`, `drawLayers`, `drawLegend`, `drawGrid`, `drawAxes`, `updateAxis`, `mapData` and `getDomains` look that way. Internal methods stay out, because declaring one makes it API.
+  - **Release:** the types ship as dbox 0.2.2.
+- **What earns a place in the types (Claude's call).** A method or option is declared only when both hold:
+  - it exists in the code;
+  - a gallery case, a docs example or a test exercises it.
+
+  The rule exists because the type check proves that what the examples use is allowed. It can't prove that a declared option exists or does anything, and that gap is the anti-goal "a documented option that dbox ignores".
+  - **Internal methods stay out,** because declaring one makes it API. `chart.js` has about 29 members, and `init`, `scales`, `setScales`, `loadData`, `initLayers`, `drawSVG`, `drawLayers`, `drawLegend`, `drawGrid`, `drawAxes`, `updateAxis`, `mapData` and `getDomains` look internal. The same rule decides the others: `config`, `size`, `grid`, `axes`, `getLayer` and `dispatch`.
+  - **Untested options stay out too.** Examples: scatter's `regression`, `magnitude` and `select`, and spineplot's `orientation`. They go into one issue on `dboxjs/core` listing what exists but isn't checked. An option joins the types when someone adds a test or example for it.
+  - **Options read from the chart's shared config** (for example `tooltip.classed`, read by bars) follow the same rule. The deprecated top-level keys `decimals`, `formatPreffix` and `formatSuffix` stay out.
+  - **A gate test in core** checks that every declared method exists at runtime on the chart and on each layer.
+  - **What stays out of the type check:** the gallery cases for treemap, distro and radar, packages this site lists as not maintained.
+  - **Why it matters beyond this site:** Vpress's settings schema (project 2) will probably be built on these types.
 - **The reference is generated from those types, never written by hand.** TypeDoc renders them to markdown, either through docusaurus-plugin-typedoc or a build script (builder's call). The prose pages link into it.
 - **This repo pins dbox to an exact published version.** Every example page is a real file, and CI (GitHub Actions, on every pull request and on master) checks each one in two ways:
   - it type-checks against the pinned version's types;
@@ -135,7 +157,7 @@ This is the first of three projects, in an order agreed on 2026-11-22. The secon
 
 - **Introduction:**
   - what dbox is;
-  - how a chart is put together: `dbox.chart(config).bindTo(el).data(...).layer(dbox.bars)…end().draw()`;
+  - how a chart is put together, in one chain: `dbox.chart(config).bindTo('#el').data({ raw: rows }).layer(dbox.bars).x('year').y('km2').end().draw()`;
   - when to choose it and when not to: it's on d3 v4, small, and made for editorial charts.
 - **Getting started:** two ways in, then a first chart in under 20 lines.
   - Script tags from a CDN, at pinned versions.
@@ -158,6 +180,7 @@ This is the first of three projects, in an order agreed on 2026-11-22. The secon
 - **Migrating from 0.1.9:**
   - what looks different, and why;
   - which host overrides to remove;
+  - since 0.2.1: plain script tags work without a `window.require` stand-in (remove yours), and `.end()` works again;
   - the changed default: stacked values now show. Alecs hasn't confirmed this default yet. The page describes whatever ships.
 - **Reference:** generated, as above.
 - **Known limitations:**
@@ -179,7 +202,7 @@ This is the first of three projects, in an order agreed on 2026-11-22. The secon
 - **A "Rules for code" page,** repeated in AGENTS.md. Every rule is checked against the code before it's written down. Candidates:
   - Load the globals before dbox.
   - Use only d3 v4 APIs.
-  - Close each layer with `.end()` before `.draw()`.
+  - End a layer's settings with `.end()` to get back to the chart, then `.draw()`. This works from 0.2.1 on.
   - Make colours follow the entity, not its rank.
   - Theme with the `--dbox-*` variables, not inline overrides.
   - Destroy before redrawing into the same element.
@@ -206,13 +229,19 @@ Each of these needs Alecs's OK at the time:
 
 ### Order of work
 
-1. **Types in core:** the declarations, the `tsc` check over the gallery cases, and the 0.2.1 release notes. Publishing waits on Alecs.
+1. **dbox releases:**
+   - **0.2.1:** the fixes are done on branches. They merge after Alecs has published 0.2.0. Then core gets rebuilt from the main checkouts with `build.sh`, and `@dboxjs/leaflet` and core are published.
+   - **0.2.2, types in core:** the declarations, the `tsc` check over the gallery cases, the gate test, and the release notes.
+
+   Publishing waits on Alecs each time.
 2. **The site in this repo:** scaffold, examples, CI, pages, the agent files, and the Pages workflow. It can start against git tags while step 1 is reviewed.
 3. **Acceptance:** the agent test below, then retiring the old docs with Alecs's OK.
 
 ## What success looks like
 
-- **An agent test, run before calling it done.** A fresh agent session gets only the site's `llms.txt` and a CSV, for 3 different chart types. Each time, it writes a page that draws the right chart with dbox 0.2, with no errors, on the first attempt.
+- **An agent test, run before calling it done.** A fresh agent session gets a CSV and the URL of the site's `llms.txt`, with network access to follow its links, for 3 different chart types. Each time, it writes a page that draws the right chart with dbox 0.2, with no errors, on the first attempt.
+  - **When it runs (Claude's call):** first against a local preview of the site, which needs nothing from Alecs. It runs again against the published site once Pages is on and dbox is on npm.
+  - **Why the index carries the basics too:** an agent may read only `llms.txt` and not follow a link. So `llms.txt` also states, inline, how to load dbox and the rules for code.
 - **A people test.** Someone with no dbox background gets a chart onto a page from Getting started alone.
 - **CI works both ways.** It's green, and it goes red when an example or a documented option breaks.
 
@@ -221,13 +250,17 @@ Each of these needs Alecs's OK at the time:
 - Docusaurus (Alecs's request).
 - This repo, option 2 (Alecs's pick).
 - The order of the three projects: dbox docs, the Vpress agent contract, then the Vpress docs.
+- Fix dbox's loading, `.end()` and entry fields in 0.2.1, first (Alecs: "fix first").
 
 ## Claude's calls (Alecs can overrule any)
 
 - Docusaurus 3.10.2 with `future.v4` on, rather than a v4 canary. Alecs asked on 2026-11-22 to consider a newer version.
 - English only.
 - Start at 0.2, with no versioning.
-- Types in core, shipped as 0.2.1.
+- The fixes ship alone as 0.2.1, and the types follow in 0.2.2.
+- `.end()` is added in core's `layer()`, once for every chart type, rather than in each of the six packages.
+- The bundler fields are removed rather than adding an ES-module build.
+- Types in core.
 - Only the public surface is typed.
 - Examples in iframes, ported from the gallery with its real data.
 - A generated reference.
