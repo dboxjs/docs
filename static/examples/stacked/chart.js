@@ -34,14 +34,11 @@ d3.json('data.json', function (error, json) {
   // d3.json hands back untyped JSON; the rows are what data.json holds.
   var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
 
-  var chart = dbox
+  dbox
     .chart(config)
     .bindTo('#chart')
     .data({ raw: rows })
-    .legend(RACES.map(function (name) { return { name: name, active: true }; }));
-  chart.legendType('checkbox');
-
-  chart
+    .legend(RACES.map(function (name) { return { name: name, active: true }; }))
     .layer(dbox.bars)
     .stackBy(RACES)
     .x('area')

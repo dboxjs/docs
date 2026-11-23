@@ -115,9 +115,13 @@ The `total` column sets how wide each region is; the race columns set the shares
 - `colors(COLORS)`: an array. dbox hands the colours out in the order it first draws each series, which is the order of `RACES`; keep that order stable, and never swap in a d3 scale, which a spineplot ignores.
 - `end()`, then `draw()`: back to the chart, then draw it.
 
+## On a phone
+
+On a 390 px phone the chart is 320 px tall instead of 400 and the right margin drops to 24 px. dbox moves the legend under the chart, wrapped onto two lines. The two narrowest regions, Midwest and North, are too narrow for percentages, so their segments carry none, and their names stagger onto two rows; the wider regions keep the share on their large segments.
+
 ## Known limits
 
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
-- dbox orders the regions by width, narrowest first (Midwest, North, Northeast, South, Southeast), not by the order of the file. The types declare no option to change it.
+- dbox orders the regions alphabetically by name (Midwest, North, Northeast, South, Southeast), not by the order of the file or by width. The types declare no option to change the order.
 - Segments print their share as a whole percent; those too thin to hold a label, such as Asian and Indigenous, have none.
 - Hovering a bar or segment shows dbox's default tooltip. The types declare no way to change it.

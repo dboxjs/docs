@@ -16,8 +16,8 @@ const EXAMPLES = [
   { name: 'stacked', marks: 'g.division rect', min: 25, height: 560, spread: 'x', spreadMin: 5 },
   // Side by side: every bar has its own x.
   { name: 'grouped', marks: 'g.grouped rect', min: 25, height: 560, spread: 'x', spreadMin: 25 },
-  // Region width follows population and segments stack on y: both axes vary.
-  { name: 'spineplot', marks: 'g.division rect', min: 25, height: 560, spread: 'xy', spreadMin: 20 },
+  // Region width follows population: one distinct x centre per region (segment heights would keep xy pairs distinct even if the x collapsed).
+  { name: 'spineplot', marks: 'g.division rect', min: 25, height: 560, spread: 'x', spreadMin: 5 },
 ];
 
 module.exports = { EXAMPLES };

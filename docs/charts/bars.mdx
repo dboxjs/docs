@@ -112,6 +112,10 @@ Source: The Economist's Big Mac index: how much more or less a Big Mac costs in 
 - `fill('country')` and `colors(scale)`: the bar colours follow the country, and the scale gives each country red (`#e34948`) above the US price and blue (`#2a78d6`) below it. This is the one place a d3 ordinal scale is accepted for colours, and only with its `domain` set, here to every country, so each country keeps its own colour. Everywhere else, pass an array.
 - `end()`, then `draw()`: back to the chart, then draw it.
 
+## On a phone
+
+On a 390 px phone the chart takes the width of `#chart`, 358 px, and is 460 px tall instead of 520. The 96 px left margin leaves the country names whole and every one of the 20 rows is drawn, each with its value beside the bar; the lowest value, -61.7, falls inside its bar and is drawn in white. The axis shows a tick every 20 instead of every 10.
+
 ## Known limits
 
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.

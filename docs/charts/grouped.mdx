@@ -115,9 +115,12 @@ Source: IBGE, 2022 census: people in Brazil by colour or race in each of its fiv
 - `colors(COLORS)`: an array, one colour per series in the order of `RACES`.
 - `end()`, then `draw()`: back to the chart, then draw it.
 
+## On a phone
+
+On a 390 px phone the chart is 320 px tall instead of 400 and the right margin drops to 24 px. dbox moves the legend under the chart, wrapped onto two lines, and the region names stagger onto two rows. The bars are narrow and none of them has a value printed above it: every bar is still drawn, thin ones included.
+
 ## Known limits
 
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
-- Every bar carries its value above it, including bars too short to see, such as the 0.03 and 0.07 million. The types declare no option to turn the values off or change their format.
-- Unlike [stacked](./stacked.mdx), this example's legend has no checkboxes: it only names the colours.
+- On a wide chart every bar carries its value above it, including bars too short to see, such as the 0.03 and 0.07 million; on a phone none does (see above). The types declare no option to turn the values off or change their format.
 - Hovering a bar or segment shows dbox's default tooltip. The types declare no way to change it.

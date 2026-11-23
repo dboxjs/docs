@@ -45,14 +45,11 @@ d3.json('data.json', function (error, json) {
   // d3.json hands back untyped JSON; the rows are what data.json holds.
   var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
 
-  var chart = dbox
+  dbox
     .chart(config)
     .bindTo('#chart')
     .data({ raw: rows })
-    .legend(RACES.map(function (name) { return { name: name, active: true }; }));
-  chart.legendType('checkbox');
-
-  chart
+    .legend(RACES.map(function (name) { return { name: name, active: true }; }))
     .layer(dbox.bars)
     .stackBy(RACES)
     .x('area')
@@ -112,11 +109,15 @@ A stacked or grouped chart wants this wide shape: one row per category, one nume
 - `legendEnabled: true` and `legendTitle`: show the key, with a title.
 - `bindTo('#chart')`: the element to draw into.
 - `data({ raw: rows })`: the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array, so there is no CSV to type: numbers in the file are numbers.
-- `legend(items)`: the key's entries, `{ name, active: true }` for each race. `legendType('checkbox')` turns each entry into a checkbox that hides or shows its series.
+- `legend(items)`: the key's entries, `{ name, active: true }` for each race. The key here is a plain legend: it names the colours and does not toggle series.
 - `layer(dbox.bars)`, then `stackBy(RACES)`: stack one segment for each of these columns, in this order from the bottom.
 - `x('area')` and `fill('area')`: the category on the x axis, and the layer's fill column. The segment colours come from `colors`, not from it.
 - `colors(COLORS)`: an array, one colour per series in the order of `RACES`. Colour follows the race, never its size: White is always blue.
 - `end()`, then `draw()`: back to the chart, then draw it.
+
+## On a phone
+
+On a 390 px phone the chart is 320 px tall instead of 400 and the right margin drops to 24 px. dbox moves the legend under the chart, wrapped onto two lines, and the region names stagger onto two rows so they don't overlap. Values print only on the segments tall enough to hold them: the large White, Pardo and Black ones, but not Asian, Indigenous or the thinnest Black segments.
 
 ## Known limits
 

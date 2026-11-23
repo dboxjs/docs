@@ -86,15 +86,23 @@ test("every chart page's iframes are as tall as their example, with nothing to s
 
       // Once the chart has drawn, the framed document fits its iframe.
       const doc = await (await frame.elementHandle()).contentFrame();
-      await doc
-        .waitForFunction(([selector, n]) => document.querySelectorAll('#chart ' + selector).length >= n, [row.marks, row.min], { timeout: 15000 })
-        .catch(() => {});
+      // No catch: a chart that never draws fails here, not by passing the checks below.
+      await doc.waitForFunction(([selector, n]) => document.querySelectorAll('#chart ' + selector).length >= n, [row.marks, row.min], { timeout: 15000 });
       await page.waitForTimeout(700);
       const { scrollHeight, clientHeight } = await doc.evaluate(() => ({
         scrollHeight: document.documentElement.scrollHeight,
         clientHeight: document.documentElement.clientHeight,
       }));
       expect(scrollHeight, `${url}: ${name} scrolls inside its iframe`).toBeLessThanOrEqual(clientHeight);
+
+      // Nothing in the chart sticks out past the right edge of the frame (1 px for rounding).
+      const wide = await doc.evaluate(() => {
+        const limit = window.innerWidth + 1;
+        return Array.from(document.querySelectorAll('#chart text, #chart rect, #chart path'))
+          .filter((el) => el.getBoundingClientRect().right > limit)
+          .map((el) => `${el.tagName} ${(el.textContent || '').slice(0, 20)} right=${Math.round(el.getBoundingClientRect().right)} of ${window.innerWidth}`);
+      });
+      expect(wide, `${url}: ${name} is clipped at the right edge of its iframe`).toEqual([]);
     }
   }
 });
