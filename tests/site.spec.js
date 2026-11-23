@@ -4,14 +4,15 @@ const path = require('path');
 const { routeCdn } = require('./cdn');
 const { EXAMPLES } = require('./examples.table');
 
-// The pages that show examples: every chart page and every guide.
+// The pages that show examples: every chart page and every guide, and Getting started
+// (the introduction shows none).
 function chartPages() {
-  return ['charts', 'guides'].flatMap((section) => {
+  return ['/docs/getting-started'].concat(['charts', 'guides'].flatMap((section) => {
     const dir = path.join(__dirname, '..', 'docs', section);
     return fs.readdirSync(dir)
       .filter((f) => /\.mdx?$/.test(f))
       .map((f) => `/docs/${section}/` + f.replace(/\.mdx?$/, ''));
-  });
+  }));
 }
 
 test('the home page is the dbox introduction', async ({ page }) => {
@@ -135,11 +136,22 @@ test("every chart page's iframes are as tall as their example, with nothing to s
   }
 });
 
-test('getting started shows the columns example and the npm steps', async ({ page }) => {
-  await routeCdn(page);
-  expect((await page.goto('/docs/getting-started')).status()).toBe(200);
-  const src = await page.locator('article iframe').evaluateAll((els) => els.map((f) => new URL(f.src).pathname));
-  expect(src).toEqual(['/docs/examples/columns/index.html']);
-  await expect(page.locator('article').getByText('npm install @dboxjs/core@0.2.2')).toBeVisible();
-  await expect(page.locator('article').getByText("import * as dbox from '@dboxjs/core';").first()).toBeVisible();
+test("getting started's npm steps are the bundler test's own files", async ({ page }) => {
+  await page.goto('/docs/getting-started');
+  const shown = async (title) => {
+    const blocks = page.locator('.theme-code-block').filter({
+      has: page.locator('[class*="codeBlockTitle"]', { hasText: new RegExp(`^${title.replace('.', '\\.')}$`) }),
+    });
+    // The columns example also has an index.html: the bundler's is the last one.
+    const block = blocks.last();
+    return block.locator('.token-line').evaluateAll((lines) => lines.map((l) => l.textContent).join('\n'));
+  };
+  for (const name of ['entry.js', 'index.html', 'build.sh']) {
+    const file = fs.readFileSync(path.join(__dirname, 'bundler', name), 'utf8');
+    expect(await shown(name), `the page shows tests/bundler/${name}`).toBe(file.replace(/\n$/, ''));
+  }
+  const article = page.locator('article');
+  await expect(article.getByText('npm install @dboxjs/core@0.2.2 d3@4.13.0 d3-tip@0.9.1 lodash@4.17.21 topojson@2.2.0 leaflet@1.3.1')).toBeVisible();
+  await expect(article.getByText('npm install -D esbuild@0.28.2')).toBeVisible();
+  await expect(article.getByText('python3 -m http.server 8000').first()).toBeVisible();
 });

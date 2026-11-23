@@ -86,20 +86,47 @@ dbox
 ```
 {/* /example */}
 
-Put a `<div id="chart"></div>` in the page for `bindTo('#chart')` to draw into. The [Columns](./charts/columns.mdx) page explains every option in that file.
+`chart.js` loads its data from `data.csv`, a file of two columns, `year` and `km2`: the area of forest cleared each year in Brazil's Legal Amazon, from INPE PRODES. Download [data.csv](pathname:///examples/columns/data.csv). It starts:
+
+```text title="data.csv"
+year,km2
+1988,21050
+1989,17770
+1990,13730
+```
+
+To run it yourself, save `index.html`, `chart.js` and `data.csv` in one folder and serve that folder over HTTP. Opening `index.html` from disk does not work: a page opened from a `file://` address cannot load `data.csv`. For example:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/`. The [Columns](./charts/columns.mdx) page explains every option in `chart.js`.
 
 ## npm
 
-Install the package:
+This route uses a bundler, which joins your code and the libraries it imports into one file the page loads. The steps below use esbuild, the one bundler this was checked with. Maps are the exception: see the end of this section. Do them in a new folder, in this order.
 
-```bash
-npm install @dboxjs/core@0.2.2
-```
+1. Install dbox and the five libraries it requires, at the versions dbox was checked with, and esbuild as a development tool:
 
-Then import it in your code, with a bundler:
+   ```bash
+   npm init -y
+   npm install @dboxjs/core@0.2.2 d3@4.13.0 d3-tip@0.9.1 lodash@4.17.21 topojson@2.2.0 leaflet@1.3.1
+   npm install -D esbuild@0.28.2
+   ```
 
-```js
+2. Save `entry.js`, your code. It imports dbox with `import * as dbox`: the package has named exports and no default export, so `import dbox from '@dboxjs/core'` gives `undefined` and the chart does not draw.
+
+```js title="entry.js"
+// @ts-check
+// What the npm section of Getting started shows: no script tags, only imports.
 import * as dbox from '@dboxjs/core';
+
+var rows = [
+  { year: 1995, km2: 29059 },
+  { year: 2004, km2: 27772 },
+  { year: 2012, km2: 4571 }
+];
 
 dbox
   .chart({
@@ -117,22 +144,56 @@ dbox
   .draw();
 ```
 
-Use `import * as dbox`. The package has named exports and no default export, so `import dbox from '@dboxjs/core'` gives `undefined`, and the chart does not draw.
+3. Save `index.html`, which holds the element to draw into and loads only the bundle:
 
-For a map, also load Leaflet's stylesheet. Without it the map's panes and tiles are not laid out:
-
-```js
-import 'leaflet/dist/leaflet.css';
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dbox with a bundler</title>
+</head>
+<body>
+<div id="chart" style="width: 600px"></div>
+<script src="bundle.js"></script>
+</body>
+</html>
 ```
 
-### What the bundler supplies
+4. Save `build.sh`:
 
-With a bundler you add no script tags. dbox requires its libraries by name (`d3`, `d3-tip`, `lodash`, `leaflet` and `topojson`) and installing `@dboxjs/core` installs them.
-
-This was checked with esbuild 0.28.2: a page that loads only the bundle drew three bars and raised no errors. One setting was needed. d3 4.13.0 names a Node build as its `main` file, and esbuild takes that file when a package is `require`d, as dbox does; it then fails on Node-only modules such as `fs` and `https`. Point `d3` at its browser build:
-
-```bash
-esbuild src/main.js --bundle --outfile=bundle.js --alias:d3=d3/build/d3.js
+```sh title="build.sh"
+#!/bin/sh
+# Bundles entry.js, with its imports, into bundle.js, which index.html loads.
+# --alias:d3=...: dbox require()s d3, and esbuild then takes d3's Node build
+# (its main file), which fails on Node-only modules; this is the browser build.
+npx esbuild entry.js --bundle --format=iife --alias:d3=d3/build/d3.js --outfile=bundle.js "$@"
 ```
 
-Other bundlers were not checked.
+   The `--alias:d3=d3/build/d3.js` argument is needed. dbox requires d3 by name, and d3 4.13.0 names a Node build as its `main` file; esbuild takes that file for a require and then fails on Node-only modules such as `fs` and `https`. The alias points d3 at its browser build.
+
+5. Build the bundle, which writes `bundle.js`:
+
+   ```bash
+   sh build.sh
+   ```
+
+6. Serve the folder and open it:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+   Then open `http://localhost:8000/`. The page draws a column chart of three years.
+
+These are the versions the steps were checked with: a page that loads only the bundle drew three bars and raised no errors. Other versions, and other bundlers, were not checked.
+
+### Maps
+
+A map needs Leaflet's stylesheet, or its panes and tiles are not laid out. Link it from `index.html`, as the [Map](./charts/map.mdx) example does:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.css">
+```
+
+Bundling the stylesheet with `import 'leaflet/dist/leaflet.css'` was not checked: esbuild needs loaders for Leaflet's images and writes a separate `bundle.css`. A map was not drawn through the bundler at all.

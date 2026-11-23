@@ -6,19 +6,19 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 
-// What an npm install with a bundler does: esbuild resolves @dboxjs/core and the
-// packages its UMD header requires (d3, d3-tip, lodash, leaflet, topojson) from
-// node_modules. The first alias stands in for the install, pointing at the vendored 0.2.2.
-// The second is what a real project needs: dbox require()s d3, and esbuild then takes
-// d3's node build (main), which pulls in Node-only modules; d3/build/d3.js is the browser build.
+// What the npm steps on Getting started do: tests/bundler/build.sh bundles entry.js, and
+// index.html loads only the bundle. The page shows those three files, so this test runs them.
+// Two arguments are the test's own, for a checkout without an installed @dboxjs/core: the
+// alias points the package at the vendored 0.2.2, and the outfile lands in test-results/.
+// Dependencies resolve to this repo's pinned devDependencies, the versions the page installs.
 test('an npm install with a bundler draws', async ({ page }) => {
   test.setTimeout(120000);
   fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
-  execFileSync(
-    path.join(root, 'node_modules', '.bin', 'esbuild'),
-    ['tests/bundler/entry.js', '--bundle', '--format=iife', '--alias:@dboxjs/core=./vendor/dbox', '--alias:d3=d3/build/d3.js', '--outfile=test-results/bundle.js'],
-    { cwd: root, stdio: 'pipe' }
-  );
+  execFileSync('sh', ['build.sh', '--alias:@dboxjs/core=../../vendor/dbox', '--outfile=../../test-results/bundle.js'], {
+    cwd: path.join(root, 'tests', 'bundler'),
+    env: { ...process.env, PATH: path.join(root, 'node_modules', '.bin') + path.delimiter + process.env.PATH },
+    stdio: 'pipe',
+  });
 
   // Serve only the page and the bundle: the page loads nothing else.
   const files = {
