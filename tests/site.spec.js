@@ -245,7 +245,7 @@ test('the not-maintained page names every package and no chart page uses one', a
 
 test('no page teaches a window.require stand-in', async ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'file-only test: runs in the desktop project');
-  const MIGRATION = '/docs/migrating-from-0.1.9';
+  const MIGRATION = '/docs/migrating-from-0-1-9';
   const pages = builtDocPages();
   expect(pages.length, 'doc pages found in build/').toBeGreaterThan(20);
   expect(pages.map((p) => p.route), 'the migration page is built').toContain(MIGRATION);

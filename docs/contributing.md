@@ -21,9 +21,15 @@ The other repositories in the organisation are the [packages not maintained](./n
 
 ## Building core
 
-Core's `dist/dbox.js` is one UMD bundle that holds core and the chart packages. To build it, clone core and the chart repos side by side, and link each chart package into core's `node_modules/@dboxjs/`. Core's `AGENTS.md` lists the five links the build needs: `bars`, `heatmap`, `scatter`, `spineplot` and `timeline`, each pointing at a sibling checkout. The build stops, saying which link is lost, if one is not a symlink. Leaflet is not in that check, and core's `package.json` asks npm for `@dboxjs/leaflet` `^0.1.2`, so without a link of its own the build takes the published copy of the map layer; link a checkout of the leaflet repo there too. Running `npm install` in core replaces the links with the published copies; link them again afterwards.
+Core's `dist/dbox.js` is one UMD bundle that holds core and the chart packages. To build it, clone core and the chart repos side by side, and link each chart package into core's `node_modules/@dboxjs/`: `bars`, `heatmap`, `leaflet`, `scatter`, `spineplot` and `timeline`, each pointing at a sibling checkout.
 
-After the link check, the build is three commands:
+Nothing in core checks those links. If `npm install` has put a published package where a link should be, the build bundles that copy without a word, and core's `package.json` asks npm for `@dboxjs/leaflet` `^0.1.2`, an older map layer. Running `npm install` replaces the links with the published copies, so link them again afterwards, and check before every build with:
+
+```
+ls -l node_modules/@dboxjs
+```
+
+Then the build is three commands:
 
 1. `npx rollup -c rollup.config.js`
 2. `npx prettier@2.8.8 --single-quote --write dist/dbox.js`
@@ -42,13 +48,13 @@ dbox measures rendered text to fit labels, so core is tested in a real browser, 
 
 ## Releasing
 
-A release goes out in this order. Each step needs the one before it, because core's bundle holds the chart packages.
+A release goes out in this order. Publishing the charts first lets core's lockfile name the versions that built `dist`. The bundle itself does not need them published.
 
 1. Merge the change into each repo's `master`, and bump the version.
 2. Put the notes in `CHANGELOG.md` for core, and for each chart package that changed.
 3. Rebuild core's `dist` and run `npm test`.
 4. Publish the chart packages to npm, one at a time, in this order: bars, timeline, heatmap, scatter, spineplot, then leaflet. Each is published from its own version tag, with no uncommitted changes.
-5. In core, point `package.json` and the lockfile at the published chart versions, so a fresh `npm ci` rebuilds the same `dist`. Commit that as the release commit and tag it.
+5. In core, change the chart ranges in `package.json` to the released chart versions. That is a manual step, done before the release script runs, which never edits `package.json`. The script then refreshes core's lockfile (`npm install --package-lock-only`) and stops if a chart in it is not at the release version, or if the lockfile changed anywhere else. It commits `package.json`, the lockfile and `CHANGELOG.md` as the release commit and tags it, so a fresh `npm ci` rebuilds the same `dist`.
 6. Publish `@dboxjs/core` from that tag.
 7. Push core's commit and tag to GitHub.
 

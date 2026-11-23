@@ -146,7 +146,7 @@ fileTest('both files run intro, getting started, rules, charts, guides, migratio
   const rank = (url) => {
     const p = new URL(url, SITE).pathname;
     if (/^\/docs\/?(index\.md)?$/.test(p)) return 0;
-    return [null, /getting-started/, /rules-for-code/, /\/charts\//, /\/guides\//, /migrating-from/, /known-limitations/, /\/reference/, /not-maintained/, /contributing/].findIndex((g, i) => g && g.test(p));
+    return [null, /getting-started/, /rules-for-code/, /\/charts\//, /\/guides\//, /migrating-from-0-1-9/, /known-limitations/, /\/reference/, /not-maintained/, /contributing/].findIndex((g, i) => g && g.test(p));
   };
   const idx = await (await request.get('/docs/llms.txt')).text();
   const links = [...idx.matchAll(/^- \[[^\]]*\]\((\S+?)\)/gm)].map((m) => m[1]);

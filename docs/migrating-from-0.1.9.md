@@ -1,5 +1,6 @@
 ---
 title: Migrating from 0.1.9
+slug: /migrating-from-0-1-9
 description: What changes when a page or app moves from dbox 0.1.9 to 0.2.2, which workarounds to delete, and how stacked values now show.
 ---
 
@@ -20,7 +21,7 @@ The site teaches 0.2.1 and later, so none of its examples need the workarounds b
 - **Heatmaps.** Cells are square with no gaps, and values print only with `labels(true)` ([Heatmap](./charts/heatmap.mdx)).
 - **Bars.** A bar is two thirds of its slot, 56 px thick at most. Values sit at their own end of the bar, and inside it when they would leave the plot ([Bars](./charts/bars.mdx)).
 - **Spineplots.** Shares are percentages, on the value axis and in the segments ([Spineplot](./charts/spineplot.mdx)).
-- **Maps.** Text uses the page's font and the tiles load over https. Region labels are opt-in. A legend title of "Porcentaje" no longer caps the top class at 100; the replacement option is not in the 0.2.2 types, so this site does not show it ([Map](./charts/map.mdx)).
+- **Maps.** Text uses the page's font and the tiles load over https. Region labels are opt-in. A legend title of "Porcentaje" no longer caps the top class at 100. dbox has a `map.max` option in its code for that, but there is no typed replacement in 0.2.2: a host that capped its colour scale with the old title check has no typed option, and this site does not show one ([Map](./charts/map.mdx)).
 - **Tooltips.** A default card in the page's font. dbox injects one `.d3-tip` rule inside `:where()`, so any rule of your own still wins ([Tooltips](./guides/tooltips.mdx)).
 - **Margins.** With a y axis title and a top margin under 26 px, the top margin becomes 26.
 - **The Spanish scroll hint is gone.** Its text is now set by `legendScrollHint(text)`, which is not in the 0.2.2 types.
@@ -34,7 +35,7 @@ Each of these fought the 0.1.9 look. Delete it, look at the chart on the page's 
 
 ## Since 0.2.1: no `window.require`, and `.end()` works
 
-A page that loaded dbox with script tags alone threw `ReferenceError: require is not defined`, and dbox stayed empty. The bundle called `require` for d3-tip and Leaflet at load time, even as a browser global, in 0.1.9 and in 0.2.0. From 0.2.1 they are imports, so the bundle takes them from the page (`d3.tip` and `L`), as it takes d3 and lodash. If you added a stand-in, remove it:
+A page that loaded dbox with script tags alone threw `ReferenceError: require is not defined`, and dbox stayed empty. The bundle called `require` for d3-tip and Leaflet at load time, even as a browser global, in 0.1.9 and in 0.2.0. From 0.2.1 they are imports, so the bundle takes them from the page (`d3.tip` and `L`), as it takes d3 and lodash. If you added a stand-in, remove it once every build you ship is on 0.2.1 or later; a host that still ships 0.1.9 or 0.2.0 anywhere keeps it until then:
 
 <!-- migration: remove -->
 ```js
@@ -58,7 +59,7 @@ Two more changes of 0.2.1:
 In a stacked bar chart, dbox now writes each segment's value on the segment. This is what the bars package ships in 0.2.0, and the 0.2.x core bundles it.
 
 - **Where it shows.** A value is centred in its segment, in an ink that reads on the segment's colour. It shows only where the segment is at least 24 px wide and 18 px tall and the text fits inside with 6 px to spare. A segment with a zero or missing value gets none.
-- **How it reads.** Numbers go through dbox's formatter for numbers printed on marks, which shortens large values; see [Number formats](./guides/formats.mdx).
+- **How it reads.** Numbers go through dbox's formatter for numbers printed on marks, which shortens large values. The shortening follows the axis ticks, not the value: on a linear axis dbox takes the mean of the axis's ticks to choose the unit (`utils.format` in core's `lib/helper.js`). See [Number formats](./guides/formats.mdx) for how the number reads.
 - **No switch.** Every stacked chart, stacked along either axis, draws them. The types declare no option to turn them off.
 - **What it was.** Before 0.2.0 the values took the segment's own fill, so they could not be seen. The release notes call them invisible or misplaced.
 
