@@ -24,20 +24,31 @@ async function open(page, { name, marks, min }) {
 }
 
 for (const example of EXAMPLES) {
-  const { name, marks, min } = example;
+  const { name, marks, min, spread, spreadMin } = example;
 
   test(`${name} draws with no errors`, async ({ page }) => {
+    // A row that forgets spread must fail here, not skip the check below.
+    expect(['x', 'y', 'xy', null], `${name}: spread`).toContain(spread);
+    if (spread !== null) expect(spreadMin, `${name}: spreadMin`).toBeGreaterThan(0);
+
     const errors = await open(page, example);
     expect(errors).toEqual([]);
     expect(await page.locator('#chart ' + marks).count()).toBeGreaterThanOrEqual(min);
-    // A wrong column can draw every mark in one place: count the places too.
-    const boxes = await page.locator('#chart ' + marks).evaluateAll((els) =>
-      els.map((el) => {
-        const r = el.getBoundingClientRect();
-        return [r.x, r.y, r.width, r.height].map(Math.round).join(',');
-      })
+    if (spread === null) return;
+
+    // A wrong column can draw the right number of marks all in one slot, so
+    // count the distinct rounded centres along the axis the marks spread on.
+    const centres = await page.locator('#chart ' + marks).evaluateAll(
+      (els, axis) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          const x = Math.round(r.x + r.width / 2);
+          const y = Math.round(r.y + r.height / 2);
+          return axis === 'x' ? `${x}` : axis === 'y' ? `${y}` : `${x},${y}`;
+        }),
+      spread
     );
-    expect(new Set(boxes).size, `${marks} in distinct places`).toBeGreaterThanOrEqual(min);
+    expect(new Set(centres).size, `${marks}: distinct centres along ${spread}`).toBeGreaterThanOrEqual(spreadMin);
   });
 
   test(`${name} looks like expected.png`, async ({ page }, testInfo) => {
