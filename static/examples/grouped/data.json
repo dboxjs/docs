@@ -1,0 +1,7 @@
+[
+  {"area":"North","total":17.35,"White":3.6,"Black":1.53,"Asian":0.03,"Pardo":11.65,"Indigenous":0.54},
+  {"area":"Northeast","total":54.66,"White":14.57,"Black":7.13,"Asian":0.07,"Pardo":32.56,"Indigenous":0.33},
+  {"area":"Southeast","total":84.83,"White":42.32,"Black":9,"Asian":0.57,"Pardo":32.83,"Indigenous":0.11},
+  {"area":"South","total":29.94,"White":21.73,"Black":1.51,"Asian":0.12,"Pardo":6.5,"Indigenous":0.08},
+  {"area":"Midwest","total":16.29,"White":6.03,"Black":1.49,"Asian":0.06,"Pardo":8.54,"Indigenous":0.17}
+]

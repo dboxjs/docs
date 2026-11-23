@@ -1,0 +1,123 @@
+---
+title: Spineplot
+description: A 100% stacked chart whose segment widths carry a second quantity. The example stacks each region's colour or race shares, and each region is as wide as its population.
+---
+
+import Example from '@site/src/components/Example';
+
+<Example name="spineplot" height={560} />
+
+{/* example: spineplot/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.json: a region of Brazil, its people by colour or race in
+ * millions, and the total, which sets the region's width.
+ * @typedef {{ area: string, total: number, White: number, Pardo: number, Black: number, Asian: number, Indigenous: number }} Row
+ * @example
+ * { area: 'South', total: 29.94, White: 21.73, Black: 1.51, Asian: 0.12, Pardo: 6.5, Indigenous: 0.08 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+var phone = width < 600;
+
+// The segments, in the order of the legend and the colours.
+var RACES = ['White', 'Pardo', 'Black', 'Asian', 'Indigenous'];
+var COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: phone ? 320 : 400,
+    margin: { top: 16, right: phone ? 24 : 120, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'linear', text: '' },
+  yAxis: { enabled: true, scale: 'linear', text: '' },
+  legendEnabled: true,
+  legendTitle: 'Colour or race'
+};
+
+d3.json('data.json', function (error, json) {
+  if (error) throw error;
+  // d3.json hands back untyped JSON; the rows are what data.json holds.
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    .legend(RACES.map(function (name) { return { name: name, active: true }; }))
+    .layer(dbox.spineplot)
+    .stackBy(RACES)
+    .fill('key')
+    .value('total')
+    .category('area')
+    .colors(COLORS)
+    .end()
+    .draw();
+});
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: spineplot/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spineplot: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: IBGE, 2022 census, people by colour or race; each region is as wide as its population.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## Data
+
+Source: IBGE, 2022 census: people in Brazil by colour or race in each of its five regions, in millions. The example loads [data.json](pathname:///examples/spineplot/data.json), the wide file the [stacked](./stacked.mdx) example uses: one row per region with a column per race and the total.
+
+```json
+{ "area": "South", "total": 29.94, "White": 21.73, "Black": 1.51, "Asian": 0.12, "Pardo": 6.5, "Indigenous": 0.08 }
+```
+
+The `total` column sets how wide each region is; the race columns set the shares inside it.
+
+## Options used
+
+- `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px for the legend (24 px on a narrow chart).
+- `xAxis` and `yAxis`: both `scale: 'linear'` with no title. The y axis runs 0% to 100%; the regions are labelled along the bottom.
+- `legendEnabled: true` and `legendTitle`: show the key, with a title.
+- `bindTo('#chart')`: the element to draw into.
+- `data({ raw: rows })`: the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array, so there is no CSV to type: numbers in the file are numbers.
+- `legend(items)`: the key's entries, `{ name, active: true }` for each race.
+- `layer(dbox.spineplot)`, then `stackBy(RACES)`: stack one segment for each of these columns, in this order from the bottom, each as a share of the region.
+- `fill('key')`: the colours follow the series. `'key'` is what d3's stack calls each series, the column name from `stackBy`; write it as is.
+- `value('total')`: the column that sets each region's width.
+- `category('area')`: the column of regions.
+- `colors(COLORS)`: an array. dbox hands the colours out in the order it first draws each series, which is the order of `RACES`; keep that order stable, and never swap in a d3 scale, which a spineplot ignores.
+- `end()`, then `draw()`: back to the chart, then draw it.
+
+## Known limits
+
+- The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
+- dbox orders the regions by width, narrowest first (Midwest, North, Northeast, South, Southeast), not by the order of the file. The types declare no option to change it.
+- Segments print their share as a whole percent; those too thin to hold a label, such as Asian and Indigenous, have none.
+- Hovering a bar or segment shows dbox's default tooltip. The types declare no way to change it.

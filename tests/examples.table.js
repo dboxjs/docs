@@ -10,6 +10,14 @@
 /** @type {Array<{ name: string, marks: string, min: number, height: number, spread: 'x' | 'y' | 'xy' | null, spreadMin?: number }>} */
 const EXAMPLES = [
   { name: 'columns', marks: 'svg rect.bar', min: 38, height: 460, spread: 'x', spreadMin: 38 },
+  // Horizontal bars: one per country, spread down the y axis.
+  { name: 'bars', marks: 'svg rect.bar', min: 20, height: 620, spread: 'y', spreadMin: 20 },
+  // 5 regions x 5 races: rects in the division groups (the legend swatches are rects too).
+  { name: 'stacked', marks: 'g.division rect', min: 25, height: 560, spread: 'x', spreadMin: 5 },
+  // Side by side: every bar has its own x.
+  { name: 'grouped', marks: 'g.grouped rect', min: 25, height: 560, spread: 'x', spreadMin: 25 },
+  // Region width follows population and segments stack on y: both axes vary.
+  { name: 'spineplot', marks: 'g.division rect', min: 25, height: 560, spread: 'xy', spreadMin: 20 },
 ];
 
 module.exports = { EXAMPLES };

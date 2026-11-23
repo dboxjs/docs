@@ -1,0 +1,48 @@
+// @ts-check
+/**
+ * One row of data.json: a region of Brazil, its people by colour or race in
+ * millions, and the total, which sets the region's width.
+ * @typedef {{ area: string, total: number, White: number, Pardo: number, Black: number, Asian: number, Indigenous: number }} Row
+ * @example
+ * { area: 'South', total: 29.94, White: 21.73, Black: 1.51, Asian: 0.12, Pardo: 6.5, Indigenous: 0.08 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+var phone = width < 600;
+
+// The segments, in the order of the legend and the colours.
+var RACES = ['White', 'Pardo', 'Black', 'Asian', 'Indigenous'];
+var COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: phone ? 320 : 400,
+    margin: { top: 16, right: phone ? 24 : 120, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'linear', text: '' },
+  yAxis: { enabled: true, scale: 'linear', text: '' },
+  legendEnabled: true,
+  legendTitle: 'Colour or race'
+};
+
+d3.json('data.json', function (error, json) {
+  if (error) throw error;
+  // d3.json hands back untyped JSON; the rows are what data.json holds.
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    .legend(RACES.map(function (name) { return { name: name, active: true }; }))
+    .layer(dbox.spineplot)
+    .stackBy(RACES)
+    .fill('key')
+    .value('total')
+    .category('area')
+    .colors(COLORS)
+    .end()
+    .draw();
+});
