@@ -100,17 +100,19 @@ Source: OWID, GDP per person in 2011 international dollars and life expectancy i
 
 ## Options used
 
+The reference for this chart's layer is [`Scatter`](../reference/interfaces/Scatter.md); the chart itself is [`Chart`](../reference/interfaces/Chart.md).
+
 - `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px for the legend (24 px on a narrow chart).
 - `xAxis`: `scale: 'linear'` with `minZero: true`, so GDP starts at 0.
 - `yAxis`: `scale: 'linear'` with `minZero: false`, so life expectancy runs from 15 to 85 years, not from 0.
 - `legendEnabled: true` and `legendTitle`: show the key, with a title.
-- `data({ raw: rows })`: the rows already in memory.
-- `legend(items)`: the key's entries, `{ name: 'Africa', active: true }` and so on.
-- `layer(dbox.scatter)`, then `x('gdp')` and `y('life')`: the columns for the two axes.
-- `fill('region')`: the column the dot colours follow.
-- `figure()`: draw the figure the dots sit in.
-- `colors(COLORS)`: an array. Keep `REGIONS` and `COLORS` in the same order, so a region keeps its colour. A scatter takes only an array: a d3 scale is ignored.
-- `end()`, then `draw()`: back to the chart, then draw it.
+- [`data({ raw: rows })`](../reference/interfaces/Chart.md#data): the rows already in memory.
+- [`legend(items)`](../reference/interfaces/Chart.md#legend): the key's entries, `{ name: 'Africa', active: true }` and so on.
+- [`layer(dbox.scatter)`](../reference/interfaces/Chart.md#layer), then [`x('gdp')`](../reference/interfaces/Scatter.md#x) and [`y('life')`](../reference/interfaces/Scatter.md#y): the columns for the two axes.
+- [`fill('region')`](../reference/interfaces/Scatter.md#fill): the column the dot colours follow.
+- [`figure()`](../reference/interfaces/Scatter.md#figure): draw the figure the dots sit in.
+- [`colors(COLORS)`](../reference/interfaces/Scatter.md#colors): an array. Keep `REGIONS` and `COLORS` in the same order, so a region keeps its colour. A scatter takes only an array: a d3 scale is ignored.
+- [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
 ## On a phone
 

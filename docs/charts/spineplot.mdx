@@ -102,18 +102,20 @@ The `total` column sets how wide each region is; the race columns set the shares
 
 ## Options used
 
+The reference for this chart's layer is [`Spineplot`](../reference/interfaces/Spineplot.md); the chart itself is [`Chart`](../reference/interfaces/Chart.md).
+
 - `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px for the legend (24 px on a narrow chart).
 - `xAxis` and `yAxis`: both `scale: 'linear'` with no title. The y axis runs 0% to 100%; the regions are labelled along the bottom.
 - `legendEnabled: true` and `legendTitle`: show the key, with a title.
-- `bindTo('#chart')`: the element to draw into.
-- `data({ raw: rows })`: the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array, so there is no CSV to type: numbers in the file are numbers.
-- `legend(items)`: the key's entries, `{ name, active: true }` for each race.
-- `layer(dbox.spineplot)`, then `stackBy(RACES)`: stack one segment for each of these columns, in this order from the bottom, each as a share of the region.
-- `fill('key')`: the colours follow the series. `'key'` is what d3's stack calls each series, the column name from `stackBy`; write it as is.
-- `value('total')`: the column that sets each region's width.
-- `category('area')`: the column of regions.
-- `colors(COLORS)`: an array. dbox hands the colours out in the order it first draws each series, which is the order of `RACES`; keep that order stable, and never swap in a d3 scale, which a spineplot ignores.
-- `end()`, then `draw()`: back to the chart, then draw it.
+- [`bindTo('#chart')`](../reference/interfaces/Chart.md#bindto): the element to draw into.
+- [`data({ raw: rows })`](../reference/interfaces/Chart.md#data): the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array, so there is no CSV to type: numbers in the file are numbers.
+- [`legend(items)`](../reference/interfaces/Chart.md#legend): the key's entries, `{ name, active: true }` for each race.
+- [`layer(dbox.spineplot)`](../reference/interfaces/Chart.md#layer), then [`stackBy(RACES)`](../reference/interfaces/Spineplot.md#stackby): stack one segment for each of these columns, in this order from the bottom, each as a share of the region.
+- [`fill('key')`](../reference/interfaces/Spineplot.md#fill): the colours follow the series. `'key'` is what d3's stack calls each series, the column name from `stackBy`; write it as is.
+- [`value('total')`](../reference/interfaces/Spineplot.md#value): the column that sets each region's width.
+- [`category('area')`](../reference/interfaces/Spineplot.md#category): the column of regions.
+- [`colors(COLORS)`](../reference/interfaces/Spineplot.md#colors): an array. dbox hands the colours out in the order it first draws each series, which is the order of `RACES`; keep that order stable, and never swap in a d3 scale, which a spineplot ignores.
+- [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
 ## On a phone
 

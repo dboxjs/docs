@@ -11,12 +11,28 @@ const config = {
   projectName: 'docs',
   trailingSlash: false,
   onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
   markdown: {
     format: 'detect',
     hooks: { onBrokenMarkdownLinks: 'throw' },
   },
   future: { v4: true },
   i18n: { defaultLocale: 'en', locales: ['en'] },
+  plugins: [
+    [
+      'docusaurus-plugin-typedoc',
+      {
+        entryPoints: ['.reference/dbox.d.ts'],
+        tsconfig: 'tsconfig.reference.json',
+        out: 'docs/reference',
+        readme: 'none',
+        name: 'dbox API reference',
+        disableSources: true,
+        hideBreadcrumbs: true,
+        sidebar: { autoConfiguration: false },
+      },
+    ],
+  ],
   presets: [
     [
       'classic',

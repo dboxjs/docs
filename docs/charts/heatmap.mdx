@@ -96,17 +96,19 @@ Source: HadCRUT5, the global temperature anomaly of each year, in °C against th
 
 ## Options used
 
+The reference for this chart's layer is [`Heatmap`](../reference/interfaces/Heatmap.md); the chart itself is [`Chart`](../reference/interfaces/Chart.md).
+
 - `size`: the width of `#chart`, at least 300 px; a height of 300 px (260 px under 600 px wide); and margins that leave room for the labels on the left and bottom, with none on the right.
 - `xAxis` and `yAxis`: both `enabled: false`. A heatmap labels its own rows and columns, so the axes are off.
 - `legendEnabled: false`: the colour legend is `colorLegend`, below.
-- `data({ raw: rows })`: the rows already in memory.
-- `layer(dbox.heatmap)`, then `x('decade')` and `y('yr')`: the columns that place a cell across and down.
-- `fill('anomaly')`: the column the cell colours follow.
-- `colorLegend('°C vs 1961–1990')`: show the colour scale, with this title.
-- `sortBy({ x: 'asc', y: 'desc' })`: the decades run oldest to newest from the left, and the years in a decade run from +0 at the bottom to +9 at the top.
-- `colors([...])`: five colours from the lowest value to the highest: dark blue, light blue, grey, light red, dark red.
-- `colorScale('diverging', { midpoint: 0 })`: centre the colours on 0, so grey is the 1961 to 1990 average, blue is colder and red is warmer. Without it the scale runs from the lowest to the highest value.
-- `end()`, then `draw()`: back to the chart, then draw it.
+- [`data({ raw: rows })`](../reference/interfaces/Chart.md#data): the rows already in memory.
+- [`layer(dbox.heatmap)`](../reference/interfaces/Chart.md#layer), then [`x('decade')`](../reference/interfaces/Heatmap.md#x) and [`y('yr')`](../reference/interfaces/Heatmap.md#y): the columns that place a cell across and down.
+- [`fill('anomaly')`](../reference/interfaces/Heatmap.md#fill): the column the cell colours follow.
+- [`colorLegend('°C vs 1961–1990')`](../reference/interfaces/Heatmap.md#colorlegend): show the colour scale, with this title.
+- [`sortBy({ x: 'asc', y: 'desc' })`](../reference/interfaces/Heatmap.md#sortby): the decades run oldest to newest from the left, and the years in a decade run from +0 at the bottom to +9 at the top.
+- [`colors([...])`](../reference/interfaces/Heatmap.md#colors): five colours from the lowest value to the highest: dark blue, light blue, grey, light red, dark red.
+- [`colorScale('diverging', { midpoint: 0 })`](../reference/interfaces/Heatmap.md#colorscale): centre the colours on 0, so grey is the 1961 to 1990 average, blue is colder and red is warmer. Without it the scale runs from the lowest to the highest value.
+- [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
 ## On a phone
 

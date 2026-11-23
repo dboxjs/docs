@@ -155,3 +155,16 @@ test("getting started's npm steps are the bundler test's own files", async ({ pa
   await expect(article.getByText('npm install -D esbuild@0.28.2')).toBeVisible();
   await expect(article.getByText('python3 -m http.server 8000').first()).toBeVisible();
 });
+
+test('the reference documents the chart and every layer', async ({ page, request }) => {
+  for (const name of ['Chart', 'Bars', 'Timeline', 'Heatmap', 'Scatter', 'Spineplot', 'Leaflet']) {
+    const res = await request.get(`/docs/reference/interfaces/${name}`, { maxRedirects: 0 });
+    expect(res.status(), `/docs/reference/interfaces/${name}`).toBe(200);
+  }
+  await page.goto('/docs/reference/interfaces/Chart');
+  const chart = page.locator('article');
+  await expect(chart.getByRole('heading', { name: /^draw\b/ })).toBeVisible();
+  await expect(chart.getByRole('heading', { name: /^layer\b/ })).toBeVisible();
+  await page.goto('/docs/reference/interfaces/Bars');
+  await expect(page.locator('article').getByRole('heading', { name: /^stackBy\b/ })).toBeVisible();
+});

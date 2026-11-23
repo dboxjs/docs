@@ -103,17 +103,19 @@ Source: IBGE, 2022 census: people in Brazil by colour or race in each of its fiv
 
 ## Options used
 
+The reference for this chart's layer is [`Bars`](../reference/interfaces/Bars.md); the chart itself is [`Chart`](../reference/interfaces/Chart.md).
+
 - `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px for the legend (24 px on a narrow chart).
 - `xAxis`: `scale: 'band'` gives each region its own group; `text` is the axis title.
 - `yAxis`: `scale: 'linear'` with `minZero: true`, so every bar starts at zero.
 - `legendEnabled: true` and `legendTitle`: show the key, with a title.
-- `bindTo('#chart')`: the element to draw into.
-- `data({ raw: rows })`: the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array, so there is no CSV to type: numbers in the file are numbers.
-- `legend(items)`: the key's entries, `{ name, active: true }` for each race.
-- `layer(dbox.bars)`, then `groupBy(RACES)`: draw one bar for each of these columns, side by side, in this order within each region.
-- `x('area')` and `fill('area')`: the category on the x axis, and the layer's fill column. The segment colours come from `colors`, not from it.
-- `colors(COLORS)`: an array, one colour per series in the order of `RACES`.
-- `end()`, then `draw()`: back to the chart, then draw it.
+- [`bindTo('#chart')`](../reference/interfaces/Chart.md#bindto): the element to draw into.
+- [`data({ raw: rows })`](../reference/interfaces/Chart.md#data): the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array, so there is no CSV to type: numbers in the file are numbers.
+- [`legend(items)`](../reference/interfaces/Chart.md#legend): the key's entries, `{ name, active: true }` for each race.
+- [`layer(dbox.bars)`](../reference/interfaces/Chart.md#layer), then [`groupBy(RACES)`](../reference/interfaces/Bars.md#groupby): draw one bar for each of these columns, side by side, in this order within each region.
+- [`x('area')`](../reference/interfaces/Bars.md#x) and [`fill('area')`](../reference/interfaces/Bars.md#fill): the category on the x axis, and the layer's fill column. The segment colours come from `colors`, not from it.
+- [`colors(COLORS)`](../reference/interfaces/Bars.md#colors): an array, one colour per series in the order of `RACES`.
+- [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
 ## On a phone
 

@@ -93,17 +93,19 @@ Source: FiveThirtyEight, the median age of the members of each US Congress on it
 
 ## Options used
 
+The reference for this chart's layer is [`Timeline`](../reference/interfaces/Timeline.md); the chart itself is [`Chart`](../reference/interfaces/Chart.md).
+
 - `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px (24 px on a narrow chart) for the end labels.
 - `xAxis`: `scale: 'time'`, so the dates in the `date` column are placed by time. `text` is the axis title.
 - `yAxis`: `scale: 'linear'` with `minZero: false`, so the axis runs from 48 to 66 years, not from 0.
 - `legendEnabled: false`: the end labels name the lines, so there is no key.
-- `bindTo('#chart')`: the element to draw into.
-- `data({ raw: rows })`: the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array.
-- `layer(dbox.timeline)`, then `x('date')`: the column with the dates.
-- `series(['Senate', 'House'])`: the columns to draw as lines, one each.
-- `colors(['#2a78d6', '#eb6834'])`: an array, in the order of `series`: Senate blue, House orange. Never pass a d3 scale: a timeline ignores it and draws its own colours.
-- `labels('last')`: one label at the end of each line, with the series name and its last value. `labels('all')` labels every point instead.
-- `end()`, then `draw()`: back to the chart, then draw it.
+- [`bindTo('#chart')`](../reference/interfaces/Chart.md#bindto): the element to draw into.
+- [`data({ raw: rows })`](../reference/interfaces/Chart.md#data): the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array.
+- [`layer(dbox.timeline)`](../reference/interfaces/Chart.md#layer), then [`x('date')`](../reference/interfaces/Timeline.md#x): the column with the dates.
+- [`series(['Senate', 'House'])`](../reference/interfaces/Timeline.md#series): the columns to draw as lines, one each.
+- [`colors(['#2a78d6', '#eb6834'])`](../reference/interfaces/Timeline.md#colors): an array, in the order of `series`: Senate blue, House orange. Never pass a d3 scale: a timeline ignores it and draws its own colours.
+- [`labels('last')`](../reference/interfaces/Timeline.md#labels): one label at the end of each line, with the series name and its last value. [`labels('all')`](../reference/interfaces/Timeline.md#labels) labels every point instead.
+- [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
 ## On a phone
 
