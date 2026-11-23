@@ -1,20 +1,17 @@
-# dboxjs
+# dbox docs
 
-> An open source library that makes predefined and dynamic charts with the power of D3.js.
+Documentation site for [dbox](https://github.com/dboxjs), a d3 v4 chart library. Built with Docusaurus 3.10.2 in docs-only mode and served at https://dboxjs.github.io/docs/.
 
-## What is it
+## Run, build, test
 
-dboxjs generates multiple charts with a simple yet powerful API, you can use the standalone
-configuration for a fast development with the same under the hood power.
+Node 20 or later (CI uses 22; see `.nvmrc`).
 
-See the [Quick start](quickstart.md) for more details.
+```sh
+npm install
+npm start        # dev server
+npm run build    # static site into build/
+npm run serve    # serve build/ locally
+npm test         # Playwright, against the built site on port 3210
+```
 
-## Features
-
-* Simple and lightweight
-* Predefined and dynamic API
-* Multiple charts
-
-## Examples
-
-Check out the [Showcase](http://dboxjs.org/) to see dboxjs in use.
+`npm test` serves `build/`, so run `npm run build` first.

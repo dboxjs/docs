@@ -1,0 +1,8 @@
+node_modules
+build
+.docusaurus
+vendor
+.reference
+docs/reference
+test-results
+.DS_Store
