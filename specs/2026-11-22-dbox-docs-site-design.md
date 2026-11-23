@@ -1,6 +1,6 @@
 # dbox documentation site: design
 
-**Date:** 2026-11-22. **Status:** draft, waiting for Alecs's approval.
+**Date:** 2026-11-22. **Status:** approved by Alecs on 2026-11-22. Plan: `plans/2026-11-22-dbox-docs-site.md`.
 
 ## Why
 
