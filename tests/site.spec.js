@@ -134,3 +134,12 @@ test("every chart page's iframes are as tall as their example, with nothing to s
     }
   }
 });
+
+test('getting started shows the columns example and the npm steps', async ({ page }) => {
+  await routeCdn(page);
+  expect((await page.goto('/docs/getting-started')).status()).toBe(200);
+  const src = await page.locator('article iframe').evaluateAll((els) => els.map((f) => new URL(f.src).pathname));
+  expect(src).toEqual(['/docs/examples/columns/index.html']);
+  await expect(page.locator('article').getByText('npm install @dboxjs/core@0.2.2')).toBeVisible();
+  await expect(page.locator('article').getByText("import * as dbox from '@dboxjs/core';").first()).toBeVisible();
+});

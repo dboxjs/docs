@@ -1,0 +1,138 @@
+---
+title: Getting started
+description: Draw a dbox chart with script tags, or install @dboxjs/core with npm and a bundler.
+---
+
+import Example from '@site/src/components/Example';
+
+There are two ways in: script tags, which need no build step, and npm with a bundler. Both draw the same chart. dbox 0.2.2 is a UMD bundle on d3 v4.
+
+## Script tags
+
+An HTML page loads five libraries, then dbox, then your chart. The order matters: dbox reads the first five as globals when it loads, so each must come before it.
+
+<Example name="columns" height={460} />
+
+`index.html` loads, in this order, `d3` 4.13.0, `lodash`, `topojson`, `d3-tip`, `leaflet`, then `@dboxjs/core` from jsDelivr, then `chart.js`:
+
+<details>
+<summary>index.html</summary>
+
+{/* example: columns/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Columns: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: INPE PRODES, Legal Amazon.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+`chart.js` is the chart itself: 22 lines of code, with its comments and blank lines left aside. It sizes the chart to its element, sets two axes, and runs the chain.
+
+{/* example: columns/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.csv, as the bars layer draws it. The CSV is text; the layer
+ * turns its x and y columns into numbers, so the year arrives as a number.
+ * @typedef {{ year: number, km2: number }} Row
+ * @example
+ * { year: 1995, km2: 29059 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: 360,
+    margin: { top: 16, right: 24, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'band', text: 'Year' },
+  yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+  legendEnabled: false
+};
+
+dbox
+  .chart(config)
+  .bindTo('#chart')
+  .data({ csv: 'data.csv' })
+  .layer(dbox.bars)
+  .x('year')
+  .y('km2')
+  .fill('year')
+  .colors(['#2a78d6'])
+  .end()
+  .draw();
+```
+{/* /example */}
+
+Put a `<div id="chart"></div>` in the page for `bindTo('#chart')` to draw into. The [Columns](./charts/columns.mdx) page explains every option in that file.
+
+## npm
+
+Install the package:
+
+```bash
+npm install @dboxjs/core@0.2.2
+```
+
+Then import it in your code, with a bundler:
+
+```js
+import * as dbox from '@dboxjs/core';
+
+dbox
+  .chart({
+    size: { width: 600, height: 300, margin: { top: 16, right: 24, bottom: 48, left: 56 } },
+    xAxis: { enabled: true, scale: 'band', text: 'Year' },
+    yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+    legendEnabled: false
+  })
+  .bindTo('#chart')
+  .data({ raw: rows })
+  .layer(dbox.bars)
+  .x('year')
+  .y('km2')
+  .end()
+  .draw();
+```
+
+Use `import * as dbox`. The package has named exports and no default export, so `import dbox from '@dboxjs/core'` gives `undefined`, and the chart does not draw.
+
+For a map, also load Leaflet's stylesheet. Without it the map's panes and tiles are not laid out:
+
+```js
+import 'leaflet/dist/leaflet.css';
+```
+
+### What the bundler supplies
+
+With a bundler you add no script tags. dbox requires its libraries by name (`d3`, `d3-tip`, `lodash`, `leaflet` and `topojson`) and installing `@dboxjs/core` installs them.
+
+This was checked with esbuild 0.28.2: a page that loads only the bundle drew three bars and raised no errors. One setting was needed. d3 4.13.0 names a Node build as its `main` file, and esbuild takes that file when a package is `require`d, as dbox does; it then fails on Node-only modules such as `fs` and `https`. Point `d3` at its browser build:
+
+```bash
+esbuild src/main.js --bundle --outfile=bundle.js --alias:d3=d3/build/d3.js
+```
+
+Other bundlers were not checked.

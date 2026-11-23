@@ -10,7 +10,9 @@
     // Each chart.js runs alone on its own page, so each is checked in its own
     // scope: two examples may both declare a Row typedef or a config variable.
     "moduleDetection": "force",
-    "allowUmdGlobalAccess": true
+    "allowUmdGlobalAccess": true,
+    // The bundler entry imports the package by name; point that at the types.
+    "paths": { "@dboxjs/core": ["./vendor/dbox/index.d.ts"] }
   },
-  "include": ["static/examples/**/chart.js", "types/*.d.ts", "types/misuse.js"]
+  "include": ["static/examples/**/chart.js", "types/*.d.ts", "types/misuse.js", "tests/bundler/entry.js"]
 }
