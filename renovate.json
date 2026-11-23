@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended"
+  ],
   "customManagers": [
     {
       "description": "@dboxjs/core: the npm pin in dbox.pin.json and the dbox script tag in every example. A gh or path pin has no version Renovate can bump, so the pin patterns require source npm.",
@@ -31,36 +33,95 @@
         "cdn\\.jsdelivr\\.net/npm/(?<depName>d3|lodash|topojson|d3-tip|leaflet)@(?<currentValue>[^/\"'\\s]+)/"
       ],
       "datasourceTemplate": "npm"
+    },
+    {
+      "description": "npm install lines in the docs (Getting started): pkg@version for each package, one match string per package because a global match cannot reuse the npm install prefix. Grouped with the same package by packageRules.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^docs/.+\\.mdx?$/"
+      ],
+      "matchStrings": [
+        "npm install[^\\n]*?[ ](?<depName>@dboxjs/core)@(?<currentValue>[^\\s`\"']+)",
+        "npm install[^\\n]*?[ ](?<depName>d3)@(?<currentValue>[^\\s`\"']+)",
+        "npm install[^\\n]*?[ ](?<depName>d3-tip)@(?<currentValue>[^\\s`\"']+)",
+        "npm install[^\\n]*?[ ](?<depName>lodash)@(?<currentValue>[^\\s`\"']+)",
+        "npm install[^\\n]*?[ ](?<depName>topojson)@(?<currentValue>[^\\s`\"']+)",
+        "npm install[^\\n]*?[ ](?<depName>leaflet)@(?<currentValue>[^\\s`\"']+)",
+        "npm install[^\\n]*?[ ](?<depName>esbuild)@(?<currentValue>[^\\s`\"']+)"
+      ],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "The Playwright image in AGENTS.md's docker command. The workflows' container images are read by the built-in github-actions manager.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^AGENTS\\.md$/"
+      ],
+      "matchStrings": [
+        "mcr\\.microsoft\\.com/playwright:(?<currentValue>v[^\\s`\"']+)"
+      ],
+      "depNameTemplate": "mcr.microsoft.com/playwright",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
     {
-      "matchPackageNames": ["d3", "@types/d3"],
+      "matchPackageNames": [
+        "d3",
+        "@types/d3"
+      ],
       "allowedVersions": "<5",
       "groupName": "d3"
     },
     {
-      "matchPackageNames": ["lodash"],
+      "matchPackageNames": [
+        "lodash"
+      ],
       "groupName": "lodash"
     },
     {
-      "matchPackageNames": ["topojson"],
+      "matchPackageNames": [
+        "topojson"
+      ],
       "allowedVersions": "<3",
       "groupName": "topojson"
     },
     {
-      "matchPackageNames": ["d3-tip"],
+      "matchPackageNames": [
+        "d3-tip"
+      ],
       "allowedVersions": "/^0\\.9\\./",
       "groupName": "d3-tip"
     },
     {
-      "matchPackageNames": ["leaflet"],
+      "matchPackageNames": [
+        "leaflet"
+      ],
       "allowedVersions": "<2",
       "groupName": "leaflet"
     },
     {
-      "matchPackageNames": ["@docusaurus/**"],
+      "matchPackageNames": [
+        "@docusaurus/**"
+      ],
       "groupName": "docusaurus"
+    },
+    {
+      "matchPackageNames": [
+        "esbuild"
+      ],
+      "groupName": "esbuild"
+    },
+    {
+      "description": "The Playwright image and @playwright/test move together. A new image also changes the renderer the Linux screenshots were recorded in.",
+      "matchPackageNames": [
+        "@playwright/test",
+        "mcr.microsoft.com/playwright"
+      ],
+      "groupName": "playwright",
+      "prBodyNotes": [
+        "The Linux screenshots (static/examples/*/expected.png) were recorded in the old Playwright image and must be re-recorded in the new one: see AGENTS.md for the docker command, then look at every changed image."
+      ]
     }
   ]
 }

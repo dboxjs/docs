@@ -18,7 +18,11 @@ test.beforeEach(({}, testInfo) => {
 
 const managers = config.customManagers;
 const dboxManager = managers.find((m) => m.depNameTemplate === '@dboxjs/core');
-const cdnManager = managers.find((m) => m !== dboxManager);
+const cdnManager = managers.find((m) => m.matchStrings.some((x) => x.includes('d3|lodash')));
+const installManager = managers.find((m) => m.matchStrings.some((x) => x.startsWith('npm install')));
+const imageManager = managers.find((m) => m.matchStrings.some((x) => x.includes('playwright')));
+const pin = JSON.parse(fs.readFileSync(path.join(root, 'dbox.pin.json'), 'utf8'));
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 function files(dir = root) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -57,10 +61,10 @@ function extract(manager, text) {
 
 test('the managers are regex managers over npm', () => {
   expect(config.extends).toContain('config:recommended');
-  expect(managers).toHaveLength(2);
+  expect(managers).toHaveLength(4);
   for (const m of managers) {
     expect(m.customType).toBe('regex');
-    expect(m.datasourceTemplate).toBe('npm');
+    expect(m.datasourceTemplate).toBe(m === imageManager ? 'docker' : 'npm');
   }
 });
 
@@ -94,10 +98,11 @@ test('every example and the pins fixture have their dbox URL matched', () => {
   const examples = files().filter((f) => /^static\/examples\/[^/]+\/index\.html$/.test(f));
   expect(examples.length).toBeGreaterThan(10);
   const watchedFiles = watched(dboxManager);
+  // A gh pin loads core from /gh/, which this manager leaves alone on purpose.
+  const expected = pin.source === 'gh' ? [] : [{ depName: '@dboxjs/core', currentValue: pin.version }];
   for (const f of [...examples, 'tests/fixtures/example-pins.html']) {
     expect(watchedFiles, f + ' is watched').toContain(f);
-    const got = extract(dboxManager, fs.readFileSync(path.join(root, f), 'utf8'));
-    expect(got, f).toEqual([{ depName: '@dboxjs/core', currentValue: '0.2.2' }]);
+    expect(extract(dboxManager, read(f)), f).toEqual(expected);
   }
 });
 
@@ -151,4 +156,64 @@ test('all Docusaurus packages share one group', () => {
   const rule = config.packageRules.find((r) => (r.matchPackageNames || []).some((n) => n.startsWith('@docusaurus/')));
   expect(rule.groupName).toBeTruthy();
   expect(rule.allowedVersions, 'v4 must stay allowed').toBeUndefined();
+});
+
+test('the docs file patterns reach the docs: script tags and install lines', () => {
+  const page = 'docs/getting-started.mdx';
+  for (const m of [dboxManager, cdnManager, installManager]) expect(watched(m), page).toContain(page);
+  const cdn = extract(cdnManager, read(page));
+  for (const name of GLOBALS) {
+    expect(cdn, page + ' ' + name).toContainEqual({ depName: name, currentValue: pkg.devDependencies[name] });
+  }
+  if (pin.source !== 'gh') {
+    expect(extract(dboxManager, read(page)), page).toContainEqual({ depName: '@dboxjs/core', currentValue: pin.version });
+  }
+});
+
+test('every package in the install lines is matched on the real page, at the version the repo tests', () => {
+  const found = extract(installManager, read('docs/getting-started.mdx'));
+  const expected = [
+    { depName: '@dboxjs/core', currentValue: pin.version },
+    ...[...GLOBALS, 'esbuild'].map((n) => ({ depName: n, currentValue: pkg.devDependencies[n] })),
+  ];
+  expect(found).toHaveLength(expected.length);
+  for (const e of expected) expect(found, e.depName).toContainEqual(e);
+});
+
+test('the install manager takes each package alone, not a longer name that starts like it', () => {
+  const line = 'npm install @dboxjs/core@1.0.0 d3-tip@0.9.1 lodash@4.17.21';
+  expect(extract(installManager, line)).toEqual([
+    { depName: '@dboxjs/core', currentValue: '1.0.0' },
+    { depName: 'd3-tip', currentValue: '0.9.1' },
+    { depName: 'lodash', currentValue: '4.17.21' },
+  ]);
+  expect(extract(installManager, 'npm install d3-tip@0.9.1')).toEqual([{ depName: 'd3-tip', currentValue: '0.9.1' }]);
+});
+
+test('every package the install manager reads is in a group, so the page moves with its other files', () => {
+  for (const name of [...GLOBALS, 'esbuild']) {
+    const rules = config.packageRules.filter((r) => (r.matchPackageNames || []).includes(name) && r.groupName);
+    expect(rules, name).toHaveLength(1);
+  }
+});
+
+test('the Playwright image moves with @playwright/test, and says to re-record the screenshots', () => {
+  const imageRe = /mcr\.microsoft\.com\/playwright:(v[^\s`"']+)/;
+  const tags = ['ci.yml', 'deploy.yml', 'weekly.yml'].map((w) => {
+    const yml = read('.github/workflows/' + w);
+    expect(yml, w + ' uses the object form of container').toMatch(/container:\n\s+image: mcr\.microsoft\.com\/playwright:/);
+    expect(yml, w).toMatch(/options: --ipc=host/);
+    return yml.match(imageRe)[1];
+  });
+  tags.push(read('AGENTS.md').match(imageRe)[1]);
+  expect(new Set(tags).size, 'every place names the same image: ' + tags).toBe(1);
+  expect(tags[0].startsWith('v' + pkg.devDependencies['@playwright/test'] + '-'), tags[0]).toBe(true);
+  // The AGENTS.md copy is read by the regex manager; the workflows by the built-in one.
+  expect(watched(imageManager)).toEqual(['AGENTS.md']);
+  expect(extract(imageManager, read('AGENTS.md'))).toEqual([{ depName: 'mcr.microsoft.com/playwright', currentValue: tags[0] }]);
+  expect(imageManager.datasourceTemplate).toBe('docker');
+  const rule = config.packageRules.find((r) => (r.matchPackageNames || []).includes('@playwright/test'));
+  expect(rule.matchPackageNames).toContain('mcr.microsoft.com/playwright');
+  expect(rule.groupName).toBeTruthy();
+  expect(rule.prBodyNotes.join(' ')).toMatch(/re-recorded/);
 });

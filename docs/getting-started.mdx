@@ -13,7 +13,7 @@ An HTML page loads five libraries, then dbox, then your chart. The order matters
 
 <Example name="columns" height={460} />
 
-`index.html` loads, in this order, `d3` 4.13.0, `lodash`, `topojson`, `d3-tip`, `leaflet`, then `@dboxjs/core` from jsDelivr, then `chart.js`:
+`index.html` loads, in this order, `d3`, `lodash`, `topojson`, `d3-tip`, `leaflet`, then `@dboxjs/core` from jsDelivr, then `chart.js`:
 
 <details>
 <summary>index.html</summary>
@@ -170,7 +170,7 @@ dbox
 npx esbuild entry.js --bundle --format=iife --alias:d3=d3/build/d3.js --outfile=bundle.js "$@"
 ```
 
-   The `--alias:d3=d3/build/d3.js` argument is needed. dbox requires d3 by name, and d3 4.13.0 names a Node build as its `main` file; esbuild takes that file for a require and then fails on Node-only modules such as `fs` and `https`. The alias points d3 at its browser build.
+   The `--alias:d3=d3/build/d3.js` argument is needed. dbox requires d3 by name, and the d3 version installed here names a Node build as its `main` file; esbuild takes that file for a require and then fails on Node-only modules such as `fs` and `https`. The alias points d3 at its browser build.
 
 5. Build the bundle, which writes `bundle.js`:
 

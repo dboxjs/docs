@@ -151,8 +151,12 @@ test("getting started's npm steps are the bundler test's own files", async ({ pa
     expect(await shown(name), `the page shows tests/bundler/${name}`).toBe(file.replace(/\n$/, ''));
   }
   const article = page.locator('article');
-  await expect(article.getByText('npm install @dboxjs/core@0.2.2 d3@4.13.0 d3-tip@0.9.1 lodash@4.17.21 topojson@2.2.0 leaflet@1.3.1')).toBeVisible();
-  await expect(article.getByText('npm install -D esbuild@0.28.2')).toBeVisible();
+  // Built from package.json and the pin, so a bump that leaves the page stale goes red.
+  const dev = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).devDependencies;
+  const dboxVersion = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dbox.pin.json'), 'utf8')).version;
+  const at = (names) => names.map((n) => `${n}@${dev[n]}`).join(' ');
+  await expect(article.getByText(`npm install @dboxjs/core@${dboxVersion} ${at(['d3', 'd3-tip', 'lodash', 'topojson', 'leaflet'])}`)).toBeVisible();
+  await expect(article.getByText(`npm install -D ${at(['esbuild'])}`)).toBeVisible();
   await expect(article.getByText('python3 -m http.server 8000').first()).toBeVisible();
 });
 
