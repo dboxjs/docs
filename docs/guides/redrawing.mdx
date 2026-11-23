@@ -1,0 +1,149 @@
+---
+title: Redrawing
+description: Draw a chart again with new data, what chart.destroy() does, and when you need it.
+---
+
+import Example from '@site/src/components/Example';
+
+A dbox chart draws once. To show new data, build the chart again and draw it. The example below steps through three periods of Amazon deforestation with a button; each press draws a new chart into the same element. Press it twice and there is still one chart on the page.
+
+<Example name="guide-redrawing" height={450} />
+
+{/* example: guide-redrawing/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.csv, converted by the row function below: both columns are numbers.
+ * @typedef {{ year: number, km2: number }} Row
+ * @example
+ * { year: 1995, km2: 29059 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: 300,
+    margin: { top: 16, right: 24, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'band', text: 'Year' },
+  yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+  legendEnabled: false
+};
+
+// The periods the button steps through: the first and last year of each.
+var PERIODS = [[1988, 2002], [2003, 2013], [2014, 2024]];
+var step = 0;
+
+/** @type {Row[]} */
+var all = [];
+/** @type {dbox.Chart | null} */
+var chart = null;
+
+function draw() {
+  var years = PERIODS[step];
+  var rows = all.filter(function (row) { return row.year >= years[0] && row.year <= years[1]; });
+
+  // destroy() empties #chart. Drawing again also clears it, so it is not
+  // needed here; it is what to call when the chart should go and nothing replaces it.
+  if (chart) chart.destroy();
+  chart = dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    .layer(dbox.bars)
+    .x('year')
+    .y('km2')
+    .fill('year')
+    .colors(['#2a78d6'])
+    .end();
+  chart.draw();
+}
+
+var button = /** @type {HTMLButtonElement} */ (document.getElementById('next'));
+button.addEventListener('click', function () {
+  step = (step + 1) % PERIODS.length;
+  draw();
+});
+
+d3.csv('data.csv', function (d) { return { year: +d.year, km2: +d.km2 }; }, function (error, rows) {
+  if (error) throw error;
+  all = rows;
+  draw();
+});
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: guide-redrawing/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redrawing: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<p><button id="next" type="button">Next period</button></p>
+<div id="chart"></div>
+<p>Source: INPE PRODES, Legal Amazon.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## The pattern
+
+```js
+function draw() {
+  if (chart) chart.destroy();
+  chart = dbox.chart(config).bindTo('#chart').data({ raw: rows })
+    .layer(dbox.bars).x('year').y('km2').fill('year').colors(['#2a78d6'])
+    .end();
+  chart.draw();
+}
+```
+
+Each draw starts from `dbox.chart(config)`, a new chart object. Nothing is updated in place: you pass the whole configuration and the layers again, with the data you want now. The data can come from `data({ raw })` with rows already in memory, as here, or `data({ csv })`, which reads the file again.
+
+## What `destroy()` does
+
+`chart.destroy()` empties the element the chart was bound to. That is all it does: it removes the SVG and the legend from `#chart`. It does not remove the tooltip elements d3-tip added to `body`: in a test, each draw left two more `.d3-tip` elements on the page, one for the chart and one for its legend.
+
+You do not need it before drawing again. A new draw clears the element itself, and core's test shows the same one svg either way. The example calls it for clarity. It is useful when the chart should go away and no new one replaces it, such as closing a panel, and when a legend click draws again, as in [Legends](./legends.mdx).
+
+## Redrawing for width
+
+The same pattern is how you answer a resize, because a chart draws at the width it finds. Read the element's width again, put it into the config, and draw:
+
+```js
+config.size.width = Math.max(300, document.getElementById('chart').clientWidth);
+draw();
+```
+
+Debounce this if it runs on a window `resize` event: every call rebuilds the chart.
+
+## On a phone
+
+At 390 px the frame is about 358 px wide, and the first period, 1988 to 2002, draws 15 columns with every third year labelled; the last year's tick is unlabelled. The button sits above the chart, so the chart doesn't move when the period changes. Each period has its own y scale, so compare heights across periods by reading the axis.
+
+## Known limits
+
+- Every draw is a full rebuild. A hovered tooltip, a legend that was scrolled and a running transition are lost.
+- Every draw leaves two `.d3-tip` elements on the page, `destroy()` or not (measured: 2, 4, 6, 8 after the first draw and three redraws). They are small, but a page that redraws all day collects them; remove the old ones yourself if that matters.
+- The scale is chosen from the data each time, so a changing dataset changes the axis: the example's top tick is 30,000, then 28,000, then 14,000, then 30,000 again.

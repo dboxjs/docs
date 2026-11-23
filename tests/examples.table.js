@@ -30,6 +30,12 @@ const EXAMPLES = [
   { name: 'guide-theming', marks: 'g.division rect', min: 25, height: 560, spread: 'x', spreadMin: 5 },
   // The columns chart on a dark page with no addStyle: 38 years, one column each.
   { name: 'guide-dark', marks: 'svg rect.bar', min: 38, height: 460, spread: 'x', spreadMin: 38 },
+  // The stacked chart with a checkbox legend: 5 regions x 5 races, and one region column each.
+  { name: 'guide-legends', marks: 'g.division rect', min: 25, height: 480, spread: 'x', spreadMin: 5 },
+  // The columns chart with dbox's own tooltip on :root variables: 38 years.
+  { name: 'guide-tooltips', marks: 'svg rect.bar', min: 38, height: 460, spread: 'x', spreadMin: 38 },
+  // 1988-2002 on first draw: 15 years, one column each.
+  { name: 'guide-redrawing', marks: 'svg rect.bar', min: 15, height: 450, spread: 'x', spreadMin: 15 },
 ];
 
 module.exports = { EXAMPLES };

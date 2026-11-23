@@ -1,0 +1,122 @@
+---
+title: Tooltips
+description: What hovering a mark shows, how to restyle it with three CSS variables, and why its content can't be changed in dbox 0.2.2.
+---
+
+import Example from '@site/src/components/Example';
+
+Hover a column and dbox shows a tooltip with the year and the value. You write no code for it. The example below is the [columns](../charts/columns.mdx) chart with only the tooltip's three colours changed.
+
+<Example name="guide-tooltips" height={460} />
+
+{/* example: guide-tooltips/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.csv, as the bars layer draws it. The CSV is text; the layer
+ * turns its x and y columns into numbers, so the year arrives as a number.
+ * @typedef {{ year: number, km2: number }} Row
+ * @example
+ * { year: 1995, km2: 29059 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: 360,
+    margin: { top: 44, right: 24, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'band', text: 'Year' },
+  yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+  legendEnabled: false
+};
+
+// There is no tooltip code here: hovering a column shows dbox's own.
+dbox
+  .chart(config)
+  .bindTo('#chart')
+  .data({ csv: 'data.csv' })
+  .layer(dbox.bars)
+  .x('year')
+  .y('km2')
+  .fill('year')
+  .colors(['#2a78d6'])
+  .end()
+  .draw();
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: guide-tooltips/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tooltips: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<style>
+/* The tooltip is a child of body, not of #chart, so its three variables go on :root. */
+:root{--dbox-tooltip-bg:#12343b;--dbox-tooltip-text:#f7f0d8;--dbox-tooltip-border:#e07a00}
+</style>
+<div id="chart"></div>
+<p>Source: INPE PRODES, Legal Amazon.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## What it shows
+
+On columns and bars the tooltip is two lines: the x value and the y value, for example `1995` and `29,059`. Values go through dbox's number format, which is the subject of [Number formats](./formats.mdx). The other charts show what their own page describes.
+
+The site's test hovers the 1995 column and checks that a visible tooltip holds `1995` and `29,059`.
+
+## The three variables
+
+The tooltip's background, text and border are the `--dbox-tooltip-bg`, `--dbox-tooltip-text` and `--dbox-tooltip-border` variables, which the [theming guide](./theming.mdx) lists with the other six. The example sets them like this:
+
+```css
+:root {
+  --dbox-tooltip-bg: #12343b;
+  --dbox-tooltip-text: #f7f0d8;
+  --dbox-tooltip-border: #e07a00;
+}
+```
+
+**Put them on `:root`, not on the chart.** d3-tip, the library that builds the tooltip, adds it to `body`, outside `#chart`, so a variable set on `#chart` never reaches it. With none set, the card is `Canvas` and `CanvasText`, the browser's page colours, with a faint border.
+
+## Restyling beyond the colours
+
+dbox adds one `dbox-tooltip-style` element to the page with a `.d3-tip` rule inside `:where()`, which has no specificity. Any rule of your own for `.d3-tip` wins without `!important`, so padding, radius, font size or a shadow are a normal stylesheet rule:
+
+```css
+.d3-tip { padding: 8px 12px; border-radius: 6px; }
+```
+
+## On a phone
+
+At 390 px the frame is about 358 px wide and the chart keeps the same layout: 38 thin columns, a tick label every seventh year. The tooltip appears above the hovered column. The tallest column, 1995, reaches near the top of the plot, so the example keeps a 44 px top margin to give the tooltip room; with a 16 px margin it is cut off by the top of the frame. This was checked with a mouse hover at that width, not on a touch screen.
+
+## Known limits
+
+- **A dark page needs one more line.** On a page that doesn't declare `color-scheme`, the browser treats the page as light however dark its `body` is, so the default tooltip is a white card with black text. Set the three variables as above, or declare `color-scheme: light dark`. [Dark pages](./dark-pages.mdx) shows both.
+- **The content can't be changed in 0.2.2.** The bars layer has a `tip` method in its code, but it is not in the 0.2.2 types: plain bars ignore it, and grouped and stacked bars call it with a different argument. This site only shows what the types declare, so it has no example of custom tooltip content. It is on the list of options that exist and need a test and a types entry first.
+- The expected image is recorded with no tooltip showing.

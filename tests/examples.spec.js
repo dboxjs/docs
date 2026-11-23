@@ -170,3 +170,50 @@ test('on a phone the legend sits under the plot', async ({ page }, testInfo) => 
   // The known limit the narrow-screens guide states: the svg grows past size.height (320 on a phone).
   expect(m.svgHeight, 'the svg is taller than the 320 px the example asks for').toBeGreaterThan(320);
 });
+
+test('guide-legends: unticking a legend entry hides its series', async ({ page }) => {
+  await open(page, EXAMPLES.find((e) => e.name === 'guide-legends'));
+  // White is the first series and the first colour: blue. Count its segments by fill.
+  const blue = (p) => p.locator('#chart g.division rect').evaluateAll((els) => els.filter((el) => getComputedStyle(el).fill === 'rgb(42, 120, 214)').length);
+  expect(await blue(page), 'White has a segment in each of 5 regions').toBe(5);
+  expect(await page.locator('#chart .legend-checkbox').count(), 'a checkbox row per series').toBe(5);
+
+  await page.locator('#chart .legend-checkbox').first().click();
+  await page.waitForTimeout(700);
+  expect(await blue(page), 'White has no segments once unticked').toBe(0);
+  expect(await page.locator('#chart g.division rect').count(), 'the other four series stay').toBe(20);
+  expect(await page.locator('#chart .legend-checkbox').count(), 'the legend still lists all five').toBe(5);
+
+  // Ticking it again brings the series back.
+  await page.locator('#chart .legend-checkbox').first().click();
+  await page.waitForTimeout(700);
+  expect(await blue(page), 'White is back once ticked').toBe(5);
+});
+
+test('guide-tooltips: hovering shows the default tooltip with the hovered values', async ({ page }) => {
+  await open(page, EXAMPLES.find((e) => e.name === 'guide-tooltips'));
+  // 1995 is the 8th column: 29,059 km2 (data.csv).
+  await page.locator('#chart rect.bar').nth(7).hover();
+  await page.waitForTimeout(400);
+  const tip = await page.evaluate(() => {
+    const shown = Array.from(document.querySelectorAll('.d3-tip')).filter((t) => getComputedStyle(t).opacity === '1').pop();
+    return shown && shown.textContent;
+  });
+  expect(tip, 'a tooltip is shown').toBeTruthy();
+  expect(tip).toContain('1995');
+  expect(tip).toContain('29,059');
+});
+
+test('guide-redrawing: redrawing leaves one chart', async ({ page }) => {
+  await open(page, EXAMPLES.find((e) => e.name === 'guide-redrawing'));
+  const years = () => page.locator('#chart svg .x.axis .tick text').allTextContents();
+  const first = await years();
+  await page.locator('#next').click();
+  await page.waitForTimeout(500);
+  await page.locator('#next').click();
+  await page.waitForTimeout(500);
+  expect(await page.locator('#chart svg').count(), 'one svg after two redraws').toBe(1);
+  const last = await years();
+  expect(last, 'the data changed').not.toEqual(first);
+  expect(last, 'the third period, 2014 to 2024').toContain('2024');
+});

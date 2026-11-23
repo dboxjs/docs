@@ -1,0 +1,102 @@
+---
+title: Number formats
+description: How dbox writes numbers and dates on axes, in tooltips and on marks by default, and which format options are not in the 0.2.2 types.
+---
+
+import Example from '@site/src/components/Example';
+
+You can't set a format in dbox 0.2.2; the types declare none. This page says what dbox does by default, so you can tell whether it suits your data. The example is the [columns](../charts/columns.mdx) chart, where every number on it follows that default: the y axis, and the tooltip you get by hovering a column.
+
+<Example name="columns" height={460} />
+
+{/* example: columns/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.csv, as the bars layer draws it. The CSV is text; the layer
+ * turns its x and y columns into numbers, so the year arrives as a number.
+ * @typedef {{ year: number, km2: number }} Row
+ * @example
+ * { year: 1995, km2: 29059 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: 360,
+    margin: { top: 16, right: 24, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'band', text: 'Year' },
+  yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+  legendEnabled: false
+};
+
+dbox
+  .chart(config)
+  .bindTo('#chart')
+  .data({ csv: 'data.csv' })
+  .layer(dbox.bars)
+  .x('year')
+  .y('km2')
+  .fill('year')
+  .colors(['#2a78d6'])
+  .end()
+  .draw();
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: columns/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Columns: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: INPE PRODES, Legal Amazon.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## Numbers
+
+- **The y axis** uses the default of d3's linear scale: whole numbers with a comma between thousands, `30,000`, `2,000`. In the example every tick is a whole number, so nothing else shows.
+- **The tooltip** uses dbox's own formatter. Numbers printed on marks go through a variant of it that shortens large values: in the expected image of the columns example, the 21,050 km² of 1988 is printed `21.1` and 7,000 is printed `7`, in thousands, with nothing on the chart saying so. Say the unit in your axis title or your caption. Labels print only where they fit, so a run on another machine can show fewer of them than the expected image, which was recorded in Linux. In the code, `utils.format` in core's `lib/helper.js`, it does this:
+  - a whole number gets thousands separators and no decimals: `29059` reads `29,059`;
+  - a number above 1 that has decimals gets one decimal place: `14.62` reads `14.6`;
+  - a number below 1 gets as many decimals as it takes to reach its first non-zero digit: `0.05` reads `0.05`;
+  - a value that isn't a number, such as the text `Q1`, is returned as it is.
+- **Rounding is for display only.** The mark is drawn from the real value; only its label is rounded.
+
+## Prefixes, suffixes and decimals
+
+dbox's code reads `decimals`, `formatPreffix` and `formatSuffix` (sic, spelled so in the code) for a prefix such as `$`, a suffix such as `%` and a number of decimals. They are not in the 0.2.2 types, on the axes or at the top of the config, and this site does not use them. The reason is in the code: the y axis applies its formatter only when an axis `ticks` option is set, and `ticks` isn't declared either, so with the declared options a prefix has no effect on the axis labels. They are on the list of options that need a test and an example before they get a type.
+
+## Dates
+
+A date axis is a time scale: `xAxis: { scale: 'time' }`, as on the [timeline](../charts/timeline.mdx) page. The timeline layer reads the x column as text in the form `YYYY-MM-DD` (`1919-01-03`) and turns it into a date; the layer's option to change that form is not in the types. The axis labels come from d3's time scale, which picks the unit for you: a year where ticks are a year apart, a month name where they are months apart.
+
+## Known limits
+
+- **A `:00` year tick.** d3 4.13's time formatting can label the first year tick `:00` instead of a year in some time zones, for dates before about 1925. It shows for a browser in America/Santiago or Mexico, not for one in UTC, so the expected images, recorded in UTC, show the year. Core has a test that is expected to fail until d3 is upgraded.
+- The default format is Latin: a comma for thousands and a point for decimals, whatever the reader's locale.
