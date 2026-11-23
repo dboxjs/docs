@@ -41,3 +41,27 @@ test("every chart page's iframe and image links resolve", async ({ page, request
     }
   }
 });
+
+test("every chart page shows its example's chart.js, exactly", async ({ page }) => {
+  await routeCdn(page);
+  for (const url of chartPages()) {
+    await page.goto(url);
+    const names = await page.locator('article iframe').evaluateAll((els) =>
+      els.map((f) => (new URL(f.src).pathname.match(/\/examples\/([^/]+)\/index\.html$/) || [])[1])
+    );
+    expect(names.length, `${url} shows an example`).toBeGreaterThan(0);
+    // The code blocks titled chart.js, in page order, one per example.
+    const blocks = page.locator('.theme-code-block').filter({
+      has: page.locator('[class*="codeBlockTitle"]', { hasText: /^chart\.js$/ }),
+    });
+    expect(await blocks.count(), `${url}: one chart.js block per example`).toBe(names.length);
+
+    for (const [i, name] of names.entries()) {
+      expect(name, `${url}: iframe ${i} is not an example page`).toBeTruthy();
+      // Each line is a .token-line ending in <br>, so innerText would double the newlines.
+      const shown = await blocks.nth(i).locator('.token-line').evaluateAll((lines) => lines.map((l) => l.textContent).join('\n'));
+      const file = fs.readFileSync(path.join(__dirname, '..', 'static', 'examples', name, 'chart.js'), 'utf8');
+      expect(shown, `${url} shows static/examples/${name}/chart.js`).toBe(file.replace(/\n$/, ''));
+    }
+  }
+});

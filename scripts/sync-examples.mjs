@@ -7,6 +7,11 @@
 //   ```
 //   {/* /example */}
 //
+// Every <Example name="X" /> on a page needs exactly one X/chart.js block and
+// one X/index.html block, and every block must belong to an example on the
+// page. A comment that looks like a marker but isn't one fails, so a typo
+// can't leave a block unsynced. Each of these fails both modes.
+//
 // Usage: node scripts/sync-examples.mjs [--check] [--root <dir>]
 //   --check  writes nothing; exits 1 and names each stale block.
 //   --root   the site folder holding docs/ and static/examples/ (default: this repo).
@@ -20,7 +25,14 @@ const at = args.indexOf('--root');
 const root = at === -1 ? repoRoot : path.resolve(args[at + 1]);
 
 const START = '{/* example: ';
-const BLOCK = /(\{\/\* example: (\S+) \*\/\}\n)([\s\S]*?)(\{\/\* \/example \*\/\})/g;
+const END = '{/* /example */}';
+const BLOCK = /(\{\/\* example: ([^\s/]+)\/(\S+) \*\/\}\n)([\s\S]*?)(\{\/\* \/example \*\/\})/g;
+const VALID_START = /^\{\/\* example: [^\s/]+\/\S+ \*\/\}$/;
+// Anything that starts like a marker, to the end of its comment or its line.
+const MARKERISH = /\{\/\*\s*\/?\s*example(?:(?!\*\/\})[^\n])*(?:\*\/\})?/gi;
+const EXAMPLE_TAG = /<Example\b[^>]*>/g;
+const EXAMPLE_NAME = /\bname=(?:"([^"]+)"|'([^']+)')/;
+const REQUIRED = ['chart.js', 'index.html'];
 
 function mdxFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -50,12 +62,13 @@ for (const file of mdxFiles(docs)) {
   const rel = path.relative(root, file);
   const text = fs.readFileSync(file, 'utf8');
   const problems = [];
-  let blocks = 0;
+  const blocks = [];
 
-  const synced = text.replace(BLOCK, (whole, open, name, inner, close) => {
-    blocks += 1;
+  const synced = text.replace(BLOCK, (whole, open, example, rest, inner, close) => {
+    const name = `${example}/${rest}`;
+    blocks.push({ example, rest, name });
     if (inner.includes(START)) {
-      problems.push(`${rel}: ${name} has no {/* /example */} before the next block`);
+      problems.push(`${name} has no ${END} before the next block`);
       return whole;
     }
     try {
@@ -63,15 +76,40 @@ for (const file of mdxFiles(docs)) {
       if (inner !== fresh) stale.push(`${rel}: ${name}`);
       return open + fresh + close;
     } catch (err) {
-      problems.push(`${rel}: ${err.message}`);
+      problems.push(err.message);
       return whole;
     }
   });
 
-  const starts = text.split(START).length - 1;
-  if (!problems.length && starts !== blocks) problems.push(`${rel}: ${starts - blocks} example marker(s) without a {/* /example */}`);
+  // Markers, outside the blocks' contents: each must be a start or an end.
+  const outside = text.replace(BLOCK, (whole, open, example, rest, inner, close) => open + close);
+  for (const [marker] of outside.matchAll(MARKERISH)) {
+    if (marker !== END && !VALID_START.test(marker)) problems.push(`not a valid marker: ${marker}`);
+  }
+  const starts = outside.split(START).length - 1;
+  if (!problems.length && starts !== blocks.length) {
+    problems.push(`${starts - blocks.length} example marker(s) without a ${END}`);
+  }
 
-  if (problems.length) errors.push(...problems);
+  // Blocks and the page's <Example>s must match one to one.
+  const names = new Set();
+  for (const [tag] of text.matchAll(EXAMPLE_TAG)) {
+    const m = tag.match(EXAMPLE_NAME);
+    if (m) names.add(m[1] || m[2]);
+    else problems.push(`an <Example> needs a literal name="…": ${tag}`);
+  }
+  for (const b of blocks) {
+    if (!names.has(b.example)) problems.push(`${b.name} names an example that is not on the page`);
+  }
+  for (const example of names) {
+    for (const required of REQUIRED) {
+      const n = blocks.filter((b) => b.example === example && b.rest === required).length;
+      if (n === 0) problems.push(`no ${example}/${required} block for <Example name="${example}">`);
+      if (n > 1) problems.push(`${n} ${example}/${required} blocks; keep one`);
+    }
+  }
+
+  if (problems.length) errors.push(...problems.map((p) => `${rel}: ${p}`));
   else if (!check && synced !== text) {
     fs.writeFileSync(file, synced);
     console.log(`synced ${rel}`);

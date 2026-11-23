@@ -30,6 +30,14 @@ for (const example of EXAMPLES) {
     const errors = await open(page, example);
     expect(errors).toEqual([]);
     expect(await page.locator('#chart ' + marks).count()).toBeGreaterThanOrEqual(min);
+    // A wrong column can draw every mark in one place: count the places too.
+    const boxes = await page.locator('#chart ' + marks).evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height].map(Math.round).join(',');
+      })
+    );
+    expect(new Set(boxes).size, `${marks} in distinct places`).toBeGreaterThanOrEqual(min);
   });
 
   test(`${name} looks like expected.png`, async ({ page }, testInfo) => {
