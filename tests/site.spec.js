@@ -302,10 +302,19 @@ test('no page teaches a window.require stand-in', async ({}, testInfo) => {
 // Task B12: look and search.
 // ---------------------------------------------------------------------------
 
-// Relative luminance and contrast, WCAG 2.x. Takes "rgb(r, g, b)" or "rgba(...)".
-function luminance(css) {
-  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => {
-    const c = Number(v) / 255;
+// Colours, WCAG 2.x. Parses "rgb(...)", "rgba(...)" and "color(srgb r g b / a)" into [r, g, b, a].
+function parse(css) {
+  const n = css.match(/[\d.]+(?:e-?\d+)?/g).map(Number);
+  if (css.startsWith('color(')) return [n[0] * 255, n[1] * 255, n[2] * 255, n.length > 3 ? n[3] : 1];
+  return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1];
+}
+// Composites translucent colours, topmost first, over an opaque base: returns [r, g, b].
+function flatten(layers, base) {
+  return layers.map(parse).reduceRight((under, [r, g, b, a]) => [r, g, b].map((c, i) => c * a + under[i] * (1 - a)), parse(base).slice(0, 3));
+}
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -343,14 +352,19 @@ for (const mode of ['light', 'dark']) {
     // Every prose link on the page, not just the first. Links fade their colour in, so poll
     // until the colours have settled.
     await expect(async () => {
-      const seen = await links.evaluateAll((els, fallback) => els.map((a) => {
-        // The page background: the first non-transparent one up the tree, else the browser canvas.
-        let bg = 'rgba(0, 0, 0, 0)';
-        for (let n = a; n && /rgba\(.*, 0\)|transparent/.test(bg); n = n.parentElement) bg = getComputedStyle(n).backgroundColor;
-        if (/rgba\(.*, 0\)|transparent/.test(bg)) bg = fallback;
-        return { text: a.textContent.slice(0, 30), color: getComputedStyle(a).color, bg };
-      }), mode === 'dark' ? 'rgb(26, 26, 25)' : 'rgb(255, 255, 255)');
-      for (const l of seen) expect(contrast(l.color, l.bg), `${mode}: link "${l.text}" ${l.color} on ${l.bg}`).toBeGreaterThanOrEqual(4.5);
+      // Each link's own colour and every background from the link up to the root.
+      const seen = await links.evaluateAll((els) => els.map((a) => {
+        const bgs = [];
+        for (let n = a; n; n = n.parentElement) bgs.push(getComputedStyle(n).backgroundColor);
+        return { text: a.textContent.slice(0, 30), color: getComputedStyle(a).color, bgs };
+      }));
+      // Below every layer is the browser canvas: white, or the dark mode's page colour.
+      const canvas = mode === 'dark' ? 'rgb(26, 26, 25)' : 'rgb(255, 255, 255)';
+      for (const l of seen) {
+        const bg = flatten(l.bgs, canvas);
+        const fg = flatten([l.color], bg.map(Math.round).reduce((x, v) => `${x}${x ? ',' : 'rgb('}${v}`, '') + ')');
+        expect(contrast(fg, bg), `${mode}: link "${l.text}" ${l.color} on rgb(${bg.map(Math.round)})`).toBeGreaterThanOrEqual(4.5);
+      }
     }).toPass({ timeout: 5000 });
   });
 }
@@ -361,7 +375,7 @@ test("the example follows the site's colour mode", async ({ page }) => {
   const bodyLuminance = async () => {
     const doc = await (await page.locator('article iframe').first().elementHandle()).contentFrame();
     await doc.waitForFunction(() => document.querySelectorAll('#chart rect').length > 3, null, { timeout: 15000 });
-    return luminance(await doc.evaluate(() => getComputedStyle(document.body).backgroundColor));
+    return luminance(flatten([await doc.evaluate(() => getComputedStyle(document.body).backgroundColor)], 'rgb(255, 255, 255)'));
   };
   await siteMode(page, 'light');
   await expect.poll(bodyLuminance, { message: 'light mode: the iframe body is light' }).toBeGreaterThan(0.8);
@@ -386,3 +400,29 @@ test('search finds a chart page', async ({ page }) => {
   await expect(page).toHaveURL(/\/docs\/charts\/heatmap(#.*)?$/);
 });
 
+
+test('every token in a code block is readable in both modes', async ({ page }) => {
+  await page.goto('/docs/getting-started');
+  for (const mode of ['light', 'dark']) {
+    await siteMode(page, mode);
+    await expect(async () => {
+      // Every span in every code block (js, html, shell), with its colour and the block's
+      // own background, plus each block's plain text colour.
+      const blocks = await page.locator('article pre').evaluateAll((pres) => pres.map((pre) => ({
+        bg: getComputedStyle(pre).backgroundColor,
+        plain: getComputedStyle(pre).color,
+        tokens: Array.from(pre.querySelectorAll('span')).filter((sp) => sp.textContent.trim()).map((sp) => ({ text: sp.textContent.trim().slice(0, 24), color: getComputedStyle(sp).color })),
+      })));
+      expect(blocks.length, 'code blocks on the page').toBeGreaterThan(3);
+      let tokens = 0;
+      for (const b of blocks) {
+        const bg = flatten([b.bg], mode === 'dark' ? 'rgb(26, 26, 25)' : 'rgb(255, 255, 255)');
+        for (const t of [{ text: '(plain text)', color: b.plain }, ...b.tokens]) {
+          tokens++;
+          expect(contrast(flatten([t.color], `rgb(${bg.map(Math.round)})`), bg), `${mode}: "${t.text}" ${t.color} on rgb(${bg.map(Math.round)})`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(tokens, 'tokens measured').toBeGreaterThan(30);
+    }).toPass({ timeout: 5000 });
+  }
+});

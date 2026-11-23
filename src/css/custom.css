@@ -10,8 +10,9 @@
  *     darkest #194880 9.2, light #266ec5 5.1.
  *   dark, on #1a1a19: primary #6ea3e3 6.6, dark #5c98e0 5.8, darker #4b8ddc 5.1,
  *     light #7faee6 7.6, lighter #90b9ea 8.6, lightest #a1c3ed 9.6.
- * The -lighter and -lightest shades in light mode and -darkest in dark mode are for
- * borders and fills only.
+ * The -lighter and -lightest shades in light mode are for borders and fills only. In dark
+ * mode --ifm-color-primary-darkest (#3a82d8, about 4.4:1) is below 4.5:1 and is not used
+ * as text.
  *
  * Infima's own rules carry two :not(#\#) terms, which weigh as two ids; the same terms here
  * give these variables equal weight, and this file loads later, so it wins.

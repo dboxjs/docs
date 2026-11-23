@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { themes } = require('prism-react-renderer');
+const lightTheme = require('./prism-light');
 
 const SITE_URL = 'https://dboxjs.github.io';
 const BASE_URL = '/docs/';
@@ -124,13 +125,13 @@ const config = {
   ],
   themeConfig: {
     navbar: {
-      title: 'dbox',
+      // The logo carries the lettering, so no title beside it; its alt text names the link.
       logo: { alt: 'dbox', src: 'img/logo.png' },
       items: [
         { href: 'https://github.com/dboxjs', label: 'GitHub', position: 'right' },
       ],
     },
-    prism: { theme: themes.github, darkTheme: themes.vsDark },
+    prism: { theme: lightTheme, darkTheme: themes.vsDark },
   },
 };
 

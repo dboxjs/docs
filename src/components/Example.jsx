@@ -27,7 +27,10 @@ export default function Example({ name, height }) {
   const apply = () => {
     try {
       frame.current.contentDocument.documentElement.style.colorScheme = colorMode;
-    } catch (e) { /* not reachable: leave the example to the browser */ }
+    } catch (e) {
+      // Not reachable: the example is left to the browser's own preference. Say so.
+      console.warn(`Example "${name}": could not set the iframe colour scheme`, e);
+    }
   };
   useEffect(apply, [colorMode]);
 
