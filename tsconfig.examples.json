@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2017",
+    "lib": ["dom", "es2017"],
+    "types": [],
+    "strict": false
+  },
+  "include": ["static/examples/**/chart.js", "types/*.d.ts", "types/misuse.js"]
+}
