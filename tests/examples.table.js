@@ -18,6 +18,14 @@ const EXAMPLES = [
   { name: 'grouped', marks: 'g.grouped rect', min: 25, height: 560, spread: 'x', spreadMin: 25 },
   // Region width follows population: one distinct x centre per region (segment heights would keep xy pairs distinct even if the x collapsed).
   { name: 'spineplot', marks: 'g.division rect', min: 25, height: 560, spread: 'x', spreadMin: 5 },
+  // 53 Congress terms, 1919 to 2023, two lines: a dot per term and line, one x per term.
+  { name: 'timeline', marks: 'svg circle.dot', min: 106, height: 520, spread: 'x', spreadMin: 53 },
+  // Warming stripes: 18 decades by up to 10 years in a decade, 176 cells.
+  { name: 'heatmap', marks: 'svg rect.grid-cell', min: 176, height: 420, spread: 'xy', spreadMin: 176 },
+  // 165 countries: dots are spread both ways.
+  { name: 'scatter', marks: 'svg circle[class^="scatter-"]', min: 165, height: 560, spread: 'xy', spreadMin: 100 },
+  // 32 states drawn as Leaflet paths.
+  { name: 'map', marks: 'path.leaflet-interactive', min: 32, height: 600, spread: null },
 ];
 
 module.exports = { EXAMPLES };

@@ -1,0 +1,124 @@
+---
+title: Scatter
+description: One dot per row on two number axes, coloured by a category. The example plots 165 countries by GDP per person and life expectancy, coloured by region.
+---
+
+import Example from '@site/src/components/Example';
+
+<Example name="scatter" height={560} />
+
+{/* example: scatter/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.json: a country, its region, its GDP per person in 2011
+ * international dollars and its life expectancy in years.
+ * @typedef {{ country: string, region: string, gdp: number, life: number }} Row
+ * @example
+ * { country: 'Chile', region: 'South America', gdp: 22741, life: 79.2 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+var phone = width < 600;
+
+// One colour for each region, in the order of the legend.
+var REGIONS = ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
+var COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6'];
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: phone ? 320 : 400,
+    margin: { top: 16, right: phone ? 24 : 120, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'linear', minZero: true, text: 'GDP per person (2011 international $)' },
+  yAxis: { enabled: true, scale: 'linear', minZero: false, text: 'Life expectancy (years)' },
+  legendEnabled: true,
+  legendTitle: 'Region'
+};
+
+d3.json('data.json', function (error, json) {
+  if (error) throw error;
+  // d3.json hands back untyped JSON; the rows are what data.json holds.
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    .legend(REGIONS.map(function (name) { return { name: name, active: true }; }))
+    .layer(dbox.scatter)
+    .x('gdp')
+    .y('life')
+    .fill('region')
+    .figure()
+    .colors(COLORS)
+    .end()
+    .draw();
+});
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: scatter/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scatter: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: OWID, GDP per person and life expectancy by country.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## Data
+
+Source: OWID, GDP per person in 2011 international dollars and life expectancy in years, one row per country, 165 rows. The example loads [data.json](pathname:///examples/scatter/data.json).
+
+```json
+{ "country": "Chile", "region": "South America", "gdp": 22741, "life": 79.2 }
+```
+
+## Options used
+
+- `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px for the legend (24 px on a narrow chart).
+- `xAxis`: `scale: 'linear'` with `minZero: true`, so GDP starts at 0.
+- `yAxis`: `scale: 'linear'` with `minZero: false`, so life expectancy runs from 15 to 85 years, not from 0.
+- `legendEnabled: true` and `legendTitle`: show the key, with a title.
+- `data({ raw: rows })`: the rows already in memory.
+- `legend(items)`: the key's entries, `{ name: 'Africa', active: true }` and so on.
+- `layer(dbox.scatter)`, then `x('gdp')` and `y('life')`: the columns for the two axes.
+- `fill('region')`: the column the dot colours follow.
+- `figure()`: draw the figure the dots sit in.
+- `colors(COLORS)`: an array. Keep `REGIONS` and `COLORS` in the same order, so a region keeps its colour. A scatter takes only an array: a d3 scale is ignored.
+- `end()`, then `draw()`: back to the chart, then draw it.
+
+## On a phone
+
+On a 390 px phone the chart is 320 px tall and the right margin drops to 24 px. dbox moves the legend under the chart, wrapped onto three lines, which makes the iframe taller than on a desktop. The dots stay the same size, so on a narrow plot the poorer countries pile up in the bottom left and hide each other.
+
+## Known limits
+
+- The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
+- The dots have one size and overlap where the data is dense. There is no option for a smaller dot or a transparent one.
+- Dbox hands the colours out in the order it meets each region. If your array and legend don't follow the same order, the key and the dots disagree.
+- Hovering a dot shows dbox's default tooltip. The types declare no way to change it.

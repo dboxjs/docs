@@ -63,3 +63,16 @@ test('CI never builds against a local path', async () => {
   const { readPin } = await import('../scripts/pin.mjs');
   if (process.env.CI) expect(readPin().source).not.toBe('path');
 });
+
+test('a stylesheet an example links is a pinned global that exists', () => {
+  for (const file of pages()) {
+    const html = fs.readFileSync(file, 'utf8');
+    for (const m of html.matchAll(/<link[^>]*\shref="([^"]+)"/g)) {
+      const j = jsdelivr(m[1]);
+      expect(j, file + ' ' + m[1] + ' is not a jsDelivr npm file').toBeTruthy();
+      expect(GLOBALS, file + ' ' + m[1]).toContain(j.name);
+      expect(j.version, file + ' ' + j.name).toBe(pkg.devDependencies[j.name]);
+      expect(fs.existsSync(path.join(root, 'node_modules', j.name, j.file)), file + ' ' + m[1] + ' is not in node_modules').toBe(true);
+    }
+  }
+});

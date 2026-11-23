@@ -1,0 +1,120 @@
+---
+title: Heatmap
+description: A grid of coloured cells, one per pair of categories. The example draws a century and a half of global temperature as warming stripes, one cell per year, by decade and year in the decade.
+---
+
+import Example from '@site/src/components/Example';
+
+<Example name="heatmap" height={420} />
+
+{/* example: heatmap/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.json: one year of the global temperature record, placed by
+ * its decade and its year within the decade.
+ * @typedef {{ decade: string, yr: string, anomaly: number }} Row
+ * @example
+ * { decade: '1850s', yr: '+0', anomaly: -0.426 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+var phone = width < 600;
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: phone ? 260 : 300,
+    margin: { top: 4, right: 0, bottom: 30, left: 34 }
+  },
+  xAxis: { enabled: false },
+  yAxis: { enabled: false },
+  legendEnabled: false
+};
+
+d3.json('data.json', function (error, json) {
+  if (error) throw error;
+  // d3.json hands back untyped JSON; the rows are what data.json holds.
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    .layer(dbox.heatmap)
+    .x('decade')
+    .y('yr')
+    .fill('anomaly')
+    .colorLegend('°C vs 1961–1990')
+    .sortBy({ x: 'asc', y: 'desc' })
+    .colors(['#184f95', '#86b6ef', '#f0efec', '#f29b8f', '#b3261e'])
+    .colorScale('diverging', { midpoint: 0 })
+    .end()
+    .draw();
+});
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: heatmap/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heatmap: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: HadCRUT5, global temperature anomaly against 1961 to 1990, by year.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## Data
+
+Source: HadCRUT5, the global temperature anomaly of each year, in °C against the average of 1961 to 1990. The example loads [data.json](pathname:///examples/heatmap/data.json): one row per year from 1850 to 2025, 176 rows, placed by its decade (`1850s`) and its year within the decade (`+0` to `+9`).
+
+```json
+{ "decade": "1850s", "yr": "+0", "anomaly": -0.426 }
+```
+
+## Options used
+
+- `size`: the width of `#chart`, at least 300 px; a height of 300 px (260 px under 600 px wide); and margins that leave room for the labels on the left and bottom, with none on the right.
+- `xAxis` and `yAxis`: both `enabled: false`. A heatmap labels its own rows and columns, so the axes are off.
+- `legendEnabled: false`: the colour legend is `colorLegend`, below.
+- `data({ raw: rows })`: the rows already in memory.
+- `layer(dbox.heatmap)`, then `x('decade')` and `y('yr')`: the columns that place a cell across and down.
+- `fill('anomaly')`: the column the cell colours follow.
+- `colorLegend('°C vs 1961–1990')`: show the colour scale, with this title.
+- `sortBy({ x: 'asc', y: 'desc' })`: the decades run oldest to newest from the left, and the years in a decade run from +0 at the bottom to +9 at the top.
+- `colors([...])`: five colours from the lowest value to the highest: dark blue, light blue, grey, light red, dark red.
+- `colorScale('diverging', { midpoint: 0 })`: centre the colours on 0, so grey is the 1961 to 1990 average, blue is colder and red is warmer. Without it the scale runs from the lowest to the highest value.
+- `end()`, then `draw()`: back to the chart, then draw it.
+
+## On a phone
+
+On a 390 px phone the chart is 260 px tall and the cells are narrow, about 12 px wide. The colour legend stays beside the grid, with its title wrapped onto two lines, and dbox shows every fourth decade on the bottom (1850s, 1890s, 1930s, 1970s, 2010s) so the labels don't touch.
+
+## Known limits
+
+- The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
+- The last decade, the 2020s, has six years, so its column stops halfway. A pair of categories with no row has no cell.
+- The values are not printed in the cells. The types declare `labels(true)` for that, and it is too crowded for 176 cells.
+- Hovering a cell shows dbox's default tooltip. The types declare no way to change it.

@@ -1,0 +1,118 @@
+---
+title: Timeline
+description: Lines over time, one per series, on a time x axis with a value label at the end of each line. The example plots the median age of the US Senate and House at the start of each Congress, 1919 to 2023.
+---
+
+import Example from '@site/src/components/Example';
+
+<Example name="timeline" height={520} />
+
+{/* example: timeline/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.json: the first day of a US Congress and the median age of
+ * its two chambers, in years.
+ * @typedef {{ date: string, Senate: number, House: number }} Row
+ * @example
+ * { date: '1919-01-03', Senate: 56.8, House: 49.7 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+var phone = width < 600;
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: phone ? 320 : 400,
+    margin: { top: 16, right: phone ? 24 : 120, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'time', text: 'First day of the Congress' },
+  yAxis: { enabled: true, scale: 'linear', minZero: false, text: 'Median age (years)' },
+  legendEnabled: false
+};
+
+d3.json('data.json', function (error, json) {
+  if (error) throw error;
+  // d3.json hands back untyped JSON; the rows are what data.json holds.
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    .layer(dbox.timeline)
+    .x('date')
+    .series(['Senate', 'House'])
+    .colors(['#2a78d6', '#eb6834'])
+    .labels('last')
+    .end()
+    .draw();
+});
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: timeline/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: FiveThirtyEight, median age of the US Congress at the start of each term.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## Data
+
+Source: FiveThirtyEight, the median age of the members of each US Congress on its first day, for the Senate and the House. The example loads [data.json](pathname:///examples/timeline/data.json): one row per Congress, 53 rows from 1919 to 2023, with the date as text and one column of ages per chamber.
+
+```json
+{ "date": "1919-01-03", "Senate": 56.8, "House": 49.7 }
+```
+
+## Options used
+
+- `size`: the width of `#chart`, at least 300 px; a height of 400 px (320 px under 600 px wide); and a right margin of 120 px (24 px on a narrow chart) for the end labels.
+- `xAxis`: `scale: 'time'`, so the dates in the `date` column are placed by time. `text` is the axis title.
+- `yAxis`: `scale: 'linear'` with `minZero: false`, so the axis runs from 48 to 66 years, not from 0.
+- `legendEnabled: false`: the end labels name the lines, so there is no key.
+- `bindTo('#chart')`: the element to draw into.
+- `data({ raw: rows })`: the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array.
+- `layer(dbox.timeline)`, then `x('date')`: the column with the dates.
+- `series(['Senate', 'House'])`: the columns to draw as lines, one each.
+- `colors(['#2a78d6', '#eb6834'])`: an array, in the order of `series`: Senate blue, House orange. Never pass a d3 scale: a timeline ignores it and draws its own colours.
+- `labels('last')`: one label at the end of each line, with the series name and its last value. `labels('all')` labels every point instead.
+- `end()`, then `draw()`: back to the chart, then draw it.
+
+## On a phone
+
+On a 390 px phone the chart is 320 px tall and the right margin drops to 24 px, so the end labels no longer have room beside the lines: dbox sets them above the last points, and "House 57.8" lands on top of the blue line. The year ticks thin out to every 20 years.
+
+## Known limits
+
+- The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
+- The first tick of the time axis can read `:00` instead of a year. It comes from d3 4.13's time formatting, and it shows when the browser's time zone is America/Santiago (the first tick, before 1930, reads `:00`). The expected image, recorded in UTC, shows `1920` there instead.
+- End labels collide when the right margin is short: on a phone, or whenever the two last values are close.
+- A timeline ignores a d3 colour scale; pass an array.
+- Hovering a point shows dbox's default tooltip. The types declare no way to change it.

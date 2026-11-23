@@ -98,7 +98,9 @@ test("every chart page's iframes are as tall as their example, with nothing to s
       // Nothing in the chart sticks out past the right edge of the frame (1 px for rounding).
       const wide = await doc.evaluate(() => {
         const limit = window.innerWidth + 1;
-        return Array.from(document.querySelectorAll('#chart text, #chart rect, #chart path'))
+        return Array.from(document.querySelectorAll('#chart text, #chart rect, #chart path, #chart .leaflet-container'))
+          // Leaflet clips its shapes to its own container, so the container is what is checked there.
+          .filter((el) => !el.closest('.leaflet-container') || el.classList.contains('leaflet-container'))
           .filter((el) => el.getBoundingClientRect().right > limit)
           .map((el) => `${el.tagName} ${(el.textContent || '').slice(0, 20)} right=${Math.round(el.getBoundingClientRect().right)} of ${window.innerWidth}`);
       });
