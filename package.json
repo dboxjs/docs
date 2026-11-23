@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.examples.json",
     "pretypecheck": "npm run fetch-dbox",
     "sync-examples": "node scripts/sync-examples.mjs",
-    "check:examples": "node scripts/sync-examples.mjs --check"
+    "check:examples": "node scripts/sync-examples.mjs --check",
+    "check:site-url": "node scripts/check-site-url.mjs"
   },
   "dependencies": {
     "@mdx-js/react": "^3.1.1",

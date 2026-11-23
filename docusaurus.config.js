@@ -3,7 +3,9 @@ const path = require('path');
 const { themes } = require('prism-react-renderer');
 const lightTheme = require('./prism-light');
 
-const SITE_URL = 'https://dboxjs.github.io';
+// SITE_URL points a local preview at itself (llms.txt and the .md twins link to it);
+// unset or empty, it is the published site.
+const SITE_URL = (process.env.SITE_URL || 'https://dboxjs.github.io').replace(/\/+$/, '');
 const BASE_URL = '/docs/';
 
 // Reads a repo file and returns the first match of a pattern, or throws an error
