@@ -9,7 +9,7 @@ These are the limits of dbox 0.2.2 that a reader of this site has met, in the ex
 
 ## Drawing and layout
 
-- **A `:00` year tick.** d3 4.13's time formatting can label the first year tick `:00` instead of a year in some time zones, for dates before about 1925. It shows in America/Santiago and Mexico, not in UTC. See [Number formats](./guides/formats.mdx) and [Timeline](./charts/timeline.mdx).
+- **A `:00` year tick.** d3 4.13's time formatting can label a year tick `:00` instead of a year in some time zones, for ticks before 1930 (measured with decade ticks: 1890 to 1920 read `:00`, 1930 reads the year). It shows in America/Santiago and Mexico, not in UTC. See [Number formats](./guides/formats.mdx) and [Timeline](./charts/timeline.mdx).
 - **Long names are shortened, not wrapped.** A name too wide for its margin loses words from its end and gains an ellipsis, and hovering shows the whole name. A single long word is kept whole. See [Legends](./guides/legends.mdx).
 - **On a phone, the map legend covers part of the Yucatán.** It holds for any frame under about 600 px wide. See [Map](./charts/map.mdx).
 - **A key under the chart makes the SVG taller than its box.** `size.height` is the plot and its margins; the key is drawn outside it. Leave room on the page. See [Narrow screens](./guides/narrow-screens.mdx).
@@ -18,9 +18,11 @@ These are the limits of dbox 0.2.2 that a reader of this site has met, in the ex
 - **Spineplot orders its categories alphabetically**, not by the file or by width. See [Spineplot](./charts/spineplot.mdx).
 - **Map regions with a value of 0 are not drawn**, and the view stays on the country. See [Map](./charts/map.mdx).
 
+- **A timeline x column must be text `YYYY-MM-DD` or a `Date`.** A year such as `"2020"` or `2020`, or a month such as `"2020-01"`, draws no line and raises no error. Write a year as `2020-01-01`. See [Timeline](./charts/timeline.mdx).
+
 ## Dark pages and themes
 
-- **The tooltip is a white card on a dark page that does not declare `color-scheme`.** The tooltip follows `color-scheme`, not the body's colours. Set the three tooltip variables, or declare `color-scheme: light dark`. See [Dark pages](./guides/dark-pages.mdx) and [Tooltips](./guides/tooltips.mdx).
+- **The tooltip is a white card on a dark page that does not declare `color-scheme`.** The tooltip follows `color-scheme`, not the body's colours. Set the three tooltip variables, or declare `color-scheme: dark` (use `light dark` only on a page that switches between the two). See [Dark pages](./guides/dark-pages.mdx) and [Tooltips](./guides/tooltips.mdx).
 - **Series colours do not adapt to the page.** Check each colour on the dark background. See [Dark pages](./guides/dark-pages.mdx).
 - **The automatic surface colour is read when the chart draws.** If the background changes afterwards, draw again or set `--dbox-surface`. See [Theming](./guides/theming.mdx).
 

@@ -1097,7 +1097,7 @@ These are not tasks for a subagent. Each waits on Alecs's OK, and the executor s
    - rebuild `dist` with `~/code/dboxjs/build.sh` from the main checkouts;
    - run `npm test`, push and tag;
    - Alecs publishes leaflet, then core.
-3. **Before npm has 0.2.2:** push `feat/0.2.2-types`, so the docs repo can pin `{ "source": "gh", "ref": "<sha>" }` and its CI can run.
+3. ~~**Before npm has 0.2.2:** push `feat/0.2.2-types` and pin the docs to a `gh` commit.~~ Struck: it cannot work. `fetch-dbox` rejects a version mismatch for a non-path pin, and the types branch still reads 0.1.9; every example's CDN URL would also need rewriting to `/gh/`. The docs CI goes green at checkpoint 4, when npm has 0.2.2.
 4. **dbox 0.2.2:** merge `feat/0.2.2-types` after 0.2.1; bump, rebuild and test; Alecs publishes. Then set `dbox.pin.json` to `{ "source": "npm", "version": "0.2.2" }`, and re-record screenshots if dist changed.
 5. **The site goes live:** push `site/docusaurus` and open the PR to `master`. Then:
    - **Pages:** set the source to GitHub Actions;

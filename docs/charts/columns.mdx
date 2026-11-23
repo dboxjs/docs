@@ -78,7 +78,7 @@ dbox
 
 ## Data
 
-Source: INPE PRODES, the area of forest cleared each year in Brazil's Legal Amazon, in km², from 1988 to 2025. The example loads [data.csv](pathname:///examples/columns/data.csv): two columns, `year` and `km2`, one row per year.
+Source: INPE PRODES, the area of forest cleared each year in Brazil's Legal Amazon, in km², from 1988 to 2025. The example loads [data.csv](pathname:///examples/columns/data.csv): two columns, `year` and `km2`, one row per year. A PRODES year runs from August to July, and 1993 and 1994 carry the same value, 14,896, because PRODES reports the mean of the two years.
 
 The CSV is text. The bars layer turns its `x` and `y` columns into numbers, so `year` arrives as the number `1988`, not the string `"1988"`: compare it with numbers.
 
@@ -98,7 +98,7 @@ The reference for this chart's layer is [`Bars`](../reference/interfaces/Bars.md
 
 ## On a phone
 
-The chart takes the width of `#chart` when it draws: 324 px on a 390 px phone. The 38 year labels don't fit, so dbox shows one in every few (every seventh on that phone: 1988, 1995, … 2023) and hides the rest; it never turns them sideways or cuts them. Every bar is still drawn.
+The chart takes the width of `#chart` when it draws: 324 px in the docs frame on a 390 px phone (358 px when the example is opened on its own). The 38 year labels don't fit, so dbox shows one in every few (every seventh on that phone: 1988, 1995, … 2023) and hides the rest; it never turns them sideways or cuts them. Every bar is still drawn.
 
 ## Known limits
 

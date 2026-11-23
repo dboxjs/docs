@@ -117,6 +117,6 @@ At 390 px the frame is about 358 px wide and the chart keeps the same layout: 38
 
 ## Known limits
 
-- **A dark page needs one more line.** On a page that doesn't declare `color-scheme`, the browser treats the page as light however dark its `body` is, so the default tooltip is a white card with black text. Set the three variables as above, or declare `color-scheme: light dark`. [Dark pages](./dark-pages.mdx) shows both.
+- **A dark page needs one more line.** On a page that doesn't declare `color-scheme`, the browser treats the page as light however dark its `body` is, so the default tooltip is a white card with black text. Set the three variables as above, or declare `color-scheme: dark` on a page that is always dark (`light dark` leaves the tooltip white when the browser prefers light, so keep it for pages that switch). [Dark pages](./dark-pages.mdx) shows both.
 - **The content can't be changed in 0.2.2.** The bars layer has a `tip` method in its code, but it is not in the 0.2.2 types: plain bars ignore it, and grouped and stacked bars call it with a different argument. This site only shows what the types declare, so it has no example of custom tooltip content. It is on the list of options that exist and need a test and a types entry first.
 - The expected image is recorded with no tooltip showing.

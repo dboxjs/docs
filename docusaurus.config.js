@@ -49,6 +49,8 @@ function llmsRootContent() {
     chain.trimEnd(),
     '```',
     '',
+    'A map binds to a bare element id in `config.bindTo` instead of the `.bindTo(\'#el\')` call (see [Map](' + SITE_URL + BASE_URL + 'charts/map.md)).',
+    '',
     '## Rules',
     '',
     rules,

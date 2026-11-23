@@ -99,8 +99,8 @@ What the agents found unclear:
 `tests/agent.spec.js` with `AGENT_ROUND=round2`: 3 passed, with no page errors and no off-pin requests.
 
 What the agents found unclear (no page failed, so no further fix):
-- Agent 3 saw rule 4 say a scatter's colours go "in the order each category is first drawn", while the scatter page says "keep the legend and colours in the same order". Both hold, because the legend is drawn first, so its order is the first-drawn order. A rule that says so outright would help. Noted for review.
+- Agent 3 saw rule 4 say a scatter's colours go "in the order each category is first drawn", while the scatter page says "keep the legend and colours in the same order". Both held in that run, but not for the reason first given. The legend sets the colour domain before any layer draws, so with a legend an array goes to the legend's names in order, whatever order the rows draw in; with no legend it goes in first-drawn order. The rule now says so, and a core test pins it. `agent.spec.js` counts marks, so it cannot see a wrong category-to-colour mapping, and the rainfall CSV used ISO dates.
 - Agent 2 asked whether `fill()` is needed with a plain array. Margin sizes for long names and legends are guesses everywhere; the pages give the example's numbers.
-- Agent 1 asked how a CSV date column is parsed. The timeline page covers text `YYYY-MM-DD` dates.
+- Agent 1 asked how a CSV date column is parsed. The timeline page now covers it (text `YYYY-MM-DD` or a Date; a bare year draws no line); when the round ran, it did not.
 
 **Result: 6 of 6 draw on the first attempt across the two rounds.**

@@ -23,7 +23,7 @@ The site teaches 0.2.1 and later, so none of its examples need the workarounds b
 - **Spineplots.** Shares are percentages, on the value axis and in the segments ([Spineplot](./charts/spineplot.mdx)).
 - **Maps.** Text uses the page's font and the tiles load over https. Region labels are opt-in. A legend title of "Porcentaje" no longer caps the top class at 100. dbox has a `map.max` option in its code for that, but there is no typed replacement in 0.2.2: a host that capped its colour scale with the old title check has no typed option, and this site does not show one ([Map](./charts/map.mdx)).
 - **Tooltips.** A default card in the page's font. dbox injects one `.d3-tip` rule inside `:where()`, so any rule of your own still wins ([Tooltips](./guides/tooltips.mdx)).
-- **Margins.** With a y axis title and a top margin under 26 px, the top margin becomes 26.
+- **Margins.** With a y axis title and a top margin under 26 px, the top margin becomes about 26 (the title's measured height plus 10).
 - **The Spanish scroll hint is gone.** Its text is now set by `legendScrollHint(text)`, which is not in the 0.2.2 types.
 
 ## Overrides to remove

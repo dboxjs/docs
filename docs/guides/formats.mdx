@@ -98,5 +98,5 @@ A date axis is a time scale: `xAxis: { scale: 'time' }`, as on the [timeline](..
 
 ## Known limits
 
-- **A `:00` year tick.** d3 4.13's time formatting can label the first year tick `:00` instead of a year in some time zones, for dates before about 1925. It shows for a browser in America/Santiago or Mexico, not for one in UTC, so the expected images, recorded in UTC, show the year. Core has a test that is expected to fail until d3 is upgraded.
+- **A `:00` year tick.** d3 4.13's time formatting can label a year tick `:00` instead of a year in some time zones, for ticks before 1930 (measured with decade ticks: 1890 to 1920 read `:00`, 1930 reads the year). It shows for a browser in America/Santiago or Mexico, not for one in UTC, so the expected images, recorded in UTC, show the year. Core has a test that is expected to fail until d3 is upgraded.
 - The default format is Latin: a comma for thousands and a point for decimals, whatever the reader's locale.

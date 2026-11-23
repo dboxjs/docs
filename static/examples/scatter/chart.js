@@ -41,7 +41,6 @@ d3.json('data.json', function (error, json) {
     .x('gdp')
     .y('life')
     .fill('region')
-    .figure()
     .colors(COLORS)
     .end()
     .draw();

@@ -114,7 +114,7 @@ The reference for this chart's layer is [`Spineplot`](../reference/interfaces/Sp
 - [`fill('key')`](../reference/interfaces/Spineplot.md#fill): the colours follow the series. `'key'` is what d3's stack calls each series, the column name from `stackBy`; write it as is.
 - [`value('total')`](../reference/interfaces/Spineplot.md#value): the column that sets each region's width.
 - [`category('area')`](../reference/interfaces/Spineplot.md#category): the column of regions.
-- [`colors(COLORS)`](../reference/interfaces/Spineplot.md#colors): an array. dbox hands the colours out in the order it first draws each series, which is the order of `RACES`; keep that order stable, and never swap in a d3 scale, which a spineplot ignores.
+- [`colors(COLORS)`](../reference/interfaces/Spineplot.md#colors): an array. The legend binds it: `COLORS[i]` goes to `RACES[i]` because `legend(RACES)` lists them in that order. Without a legend, dbox hands the colours out in the order it first draws each series, which is the order of `stackBy`. Never swap in a d3 scale, which a spineplot ignores.
 - [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
 ## On a phone
@@ -126,4 +126,4 @@ On a 390 px phone the chart is 320 px tall instead of 400 and the right margin d
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
 - dbox orders the regions alphabetically by name (Midwest, North, Northeast, South, Southeast), not by the order of the file or by width. The types declare no option to change the order.
 - Segments print their share as a whole percent; those too thin to hold a label, such as Asian and Indigenous, have none.
-- Hovering a bar or segment shows dbox's default tooltip. The types declare no way to change it.
+- Hovering a segment shows dbox's default tooltip. The types declare no way to change it.

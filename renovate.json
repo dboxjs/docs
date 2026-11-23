@@ -3,6 +3,13 @@
   "extends": [
     "config:recommended"
   ],
+  "description": "config:recommended includes :ignoreModulesAndTests, whose ignorePaths cover **/examples/** and **/tests/**: the 14 example pages and the pins fixture, which hold the pins this file exists to bump. Drop that preset and ignore only node_modules.",
+  "ignorePresets": [
+    ":ignoreModulesAndTests"
+  ],
+  "ignorePaths": [
+    "**/node_modules/**"
+  ],
   "customManagers": [
     {
       "description": "@dboxjs/core: the npm pin in dbox.pin.json and the dbox script tag in every example. A gh or path pin has no version Renovate can bump, so the pin patterns require source npm.",

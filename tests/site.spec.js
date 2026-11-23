@@ -387,6 +387,28 @@ test("the example follows the site's colour mode", async ({ page }) => {
   await expect.poll(bodyLuminance, { message: 'dark mode: the iframe body is dark' }).toBeLessThan(0.2);
 });
 
+// The dark-pages guide shows a page that declares no color-scheme, so its tooltip must be
+// the white card the guide describes, even when the site is dark.
+test('guide-dark shows a white tooltip when the site is dark', async ({ page }) => {
+  await routeCdn(page);
+  await page.goto('/docs/guides/dark-pages');
+  await siteMode(page, 'dark');
+  const frame = await (await page.locator('article iframe').first().elementHandle()).contentFrame();
+  await frame.waitForSelector('#chart rect.bar');
+  await frame.locator('#chart rect.bar').nth(7).hover();
+  const bg = () => frame.evaluate(() => {
+    const shown = Array.from(document.querySelectorAll('.d3-tip')).filter((t) => getComputedStyle(t).opacity === '1').pop();
+    return shown ? getComputedStyle(shown).backgroundColor : '';
+  });
+  await expect.poll(bg, 'a tooltip is shown, with a white background').toBe('rgb(255, 255, 255)');
+});
+
+test('the test server answers a malformed URL with 400 and keeps serving', async ({ request }) => {
+  const bad = await request.get('/docs/%E0%A4%A');
+  expect(bad.status()).toBe(400);
+  expect((await request.get('/docs/')).status(), 'the server is still up').toBe(200);
+});
+
 test('search finds a chart page', async ({ page }) => {
   // The build wrote the index the search reads.
   const build = path.join(__dirname, '..', 'build');

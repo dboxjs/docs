@@ -2,6 +2,8 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: 'tests',
+  // A test.only left in a commit would silently skip the rest of the suite in CI.
+  forbidOnly: !!process.env.CI,
   // Each example's screenshot is its expected.png, which the doc page links.
   // Scoped to toHaveScreenshot, so no other snapshot is written into static/.
   expect: { toHaveScreenshot: { pathTemplate: 'static/examples/{arg}{ext}' } },

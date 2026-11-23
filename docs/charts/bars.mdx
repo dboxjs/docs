@@ -116,10 +116,10 @@ The reference for this chart's layer is [`Bars`](../reference/interfaces/Bars.md
 
 ## On a phone
 
-On a 390 px phone the chart takes the width of `#chart`, 358 px, and is 460 px tall instead of 520. The 96 px left margin leaves the country names whole and every one of the 20 rows is drawn, each with its value beside the bar; the lowest value, -61.7, falls inside its bar and is drawn in white. The axis shows a tick every 20 instead of every 10.
+On a 390 px phone the chart takes the width of `#chart`: 324 px in the docs frame, 358 px when the example is opened on its own. It is 460 px tall instead of 520. The 96 px left margin leaves the country names whole and every one of the 20 rows is drawn, each with its value beside the bar; the lowest value, -61.7, falls inside its bar and is drawn in white. The axis shows a tick every 20 instead of every 10.
 
 ## Known limits
 
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
 - dbox prints each value beside its bar. The types declare no option to turn the values off or change their format.
-- Hovering a bar or segment shows dbox's default tooltip. The types declare no way to change it.
+- Hovering a bar shows dbox's default tooltip. The types declare no way to change it.

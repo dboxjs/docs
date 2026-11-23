@@ -217,3 +217,34 @@ test('the Playwright image moves with @playwright/test, and says to re-record th
   expect(rule.groupName).toBeTruthy();
   expect(rule.prBodyNotes.join(' ')).toMatch(/re-recorded/);
 });
+
+// config:recommended brings :ignoreModulesAndTests, whose ignorePaths skip **/examples/** and
+// **/tests/**, where the pins live. The effective ignore list is the preset's unless the
+// config opts the preset out; every file a manager watches must escape it.
+const MODULES_AND_TESTS = [
+  '**/node_modules/**', '**/bower_components/**', '**/vendor/**', '**/examples/**',
+  '**/__tests__/**', '**/test/**', '**/tests/**', '**/__fixtures__/**',
+];
+
+function globToRegExp(glob) {
+  // Only the shapes the presets use: **/ at the front, /** at the end, a literal between.
+  const body = glob.replace(/^\*\*\//, '').replace(/\/\*\*$/, '').replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('(^|/)' + body + '(/|$)');
+}
+
+test('no file a manager watches is under an ignored path', () => {
+  const optedOut = (config.ignorePresets || []).includes(':ignoreModulesAndTests');
+  const effective = [...(optedOut ? [] : MODULES_AND_TESTS), ...(config.ignorePaths || [])];
+  const ignored = effective.map(globToRegExp);
+  // The matcher itself flags what the preset would have flagged.
+  expect(globToRegExp('**/examples/**').test('static/examples/bars/index.html')).toBe(true);
+  expect(globToRegExp('**/tests/**').test('tests/fixtures/example-pins.html')).toBe(true);
+  expect(globToRegExp('**/tests/**').test('docs/attests.md')).toBe(false);
+  const all = new Set(managers.flatMap((m) => watched(m)));
+  expect(all.size, 'the managers watch files').toBeGreaterThan(15);
+  for (const f of all) {
+    expect(ignored.filter((re) => re.test(f)).length, f + ' is under an ignored path').toBe(0);
+  }
+  expect(all.has('tests/fixtures/example-pins.html')).toBe(true);
+  expect([...all].filter((f) => f.startsWith('static/examples/')).length).toBe(14);
+});

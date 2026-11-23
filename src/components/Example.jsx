@@ -13,8 +13,11 @@ import { useColorMode } from '@docusaurus/theme-common';
  *
  * The example page (color-scheme: light dark, Canvas colours) is set to the site's
  * colour mode from here, since the iframe's own color-scheme does not reach it.
+ *
+ * followSite={false} leaves the framed page to its own color-scheme. Use it where the
+ * page is the point, as in the dark-pages guide, whose page declares none.
  */
-export default function Example({ name, height }) {
+export default function Example({ name, height, followSite = true }) {
   const { colorMode } = useColorMode();
   const page = useBaseUrl(`/examples/${name}/index.html`);
   const expected = useBaseUrl(`/examples/${name}/expected.png`);
@@ -25,6 +28,7 @@ export default function Example({ name, height }) {
   // ignore the site's toggle. The frame is same-origin, so the page's root gets the
   // site's mode directly, on load and whenever the toggle moves.
   const apply = () => {
+    if (!followSite) return;
     try {
       frame.current.contentDocument.documentElement.style.colorScheme = colorMode;
     } catch (e) {
@@ -32,7 +36,7 @@ export default function Example({ name, height }) {
       console.warn(`Example "${name}": could not set the iframe colour scheme`, e);
     }
   };
-  useEffect(apply, [colorMode]);
+  useEffect(apply, [colorMode, followSite]);
 
   return (
     <div style={{ marginBottom: 'var(--ifm-leading)' }}>
@@ -42,7 +46,7 @@ export default function Example({ name, height }) {
         src={page}
         title={`${name} example`}
         style={{
-          colorScheme: colorMode,
+          colorScheme: followSite ? colorMode : undefined,
           display: 'block',
           width: '100%',
           height,

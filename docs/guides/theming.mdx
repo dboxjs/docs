@@ -145,7 +145,7 @@ Nothing needs setting. Each colour dbox draws for itself is the variable with a 
 
 `Canvas` and `CanvasText` follow the page's `color-scheme`. A page that doesn't declare one has light defaults, which matters on a dark page: see [Dark pages](./dark-pages.mdx).
 
-The variables are applied with `style`, not as SVG attributes, so a stylesheet of your own can still override them.
+The colours the variables drive are set as inline `style`, not as SVG attributes (lib/chart.js), so a stylesheet rule for `fill` or `stroke` on the axes, ticks and text loses to them unless it uses `!important`. Measured: a plain `.domain { stroke: red }` leaves the axis line at its variable colour, and with `!important` it turns red. Set the variable instead. Only the variables reach these colours; `colors(...)` and the series are separate.
 
 ## Known limits
 

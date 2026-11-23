@@ -4,8 +4,9 @@ name: Weekly, against core master
 # scheduled run. It builds the site against dboxjs/core at master, to catch
 # a change in core that breaks an example before a release does.
 #
-# Until core master has index.d.ts (the 0.2.2 types branch), this run fails
-# at fetch-dbox, which copies index.d.ts from the checkout. That is expected.
+# Until core master has index.d.ts (it gets it when 0.2.2 merges), this run
+# fails at fetch-dbox, which copies index.d.ts from the checkout. That is
+# expected.
 
 on:
   schedule:
@@ -16,7 +17,6 @@ permissions:
   contents: read
 
 env:
-  DBOX_PIN: '{"source":"path","path":"core","version":"0.2.2"}'
   DBOX_CORE_DIR: core
 
 jobs:
@@ -34,7 +34,11 @@ jobs:
           path: core
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
+      # The pin's version is read from dbox.pin.json, so a bump there reaches this run.
+      - name: Point the pin at the core checkout
+        run: |
+          node -e 'const v = JSON.parse(require("fs").readFileSync("dbox.pin.json", "utf8")).version; console.log("DBOX_PIN=" + JSON.stringify({ source: "path", path: "core", version: v }))' >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run fetch-dbox
       - run: npm run check:examples

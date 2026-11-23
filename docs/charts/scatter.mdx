@@ -52,7 +52,6 @@ d3.json('data.json', function (error, json) {
     .x('gdp')
     .y('life')
     .fill('region')
-    .figure()
     .colors(COLORS)
     .end()
     .draw();
@@ -110,7 +109,7 @@ The reference for this chart's layer is [`Scatter`](../reference/interfaces/Scat
 - [`legend(items)`](../reference/interfaces/Chart.md#legend): the key's entries, `{ name: 'Africa', active: true }` and so on.
 - [`layer(dbox.scatter)`](../reference/interfaces/Chart.md#layer), then [`x('gdp')`](../reference/interfaces/Scatter.md#x) and [`y('life')`](../reference/interfaces/Scatter.md#y): the columns for the two axes.
 - [`fill('region')`](../reference/interfaces/Scatter.md#fill): the column the dot colours follow.
-- [`figure()`](../reference/interfaces/Scatter.md#figure): draw the figure the dots sit in.
+- [`figure()`](../reference/interfaces/Scatter.md#figure) is left out: called with no argument it leaves the dots circles, which they are without it. (The code also takes `'square'`; that form is not in the types.)
 - [`colors(COLORS)`](../reference/interfaces/Scatter.md#colors): an array. Keep `REGIONS` and `COLORS` in the same order, so a region keeps its colour. A scatter takes only an array: a d3 scale is ignored.
 - [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 
@@ -122,5 +121,5 @@ On a 390 px phone the chart is 320 px tall and the right margin drops to 24 px. 
 
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
 - The dots have one size and overlap where the data is dense. There is no option for a smaller dot or a transparent one.
-- Keep the `REGIONS` legend array and the `COLORS` array in the same order. With them in step, each region drew in its own colour here, whatever the order of the rows (the first row, Asia, is orange).
+- The legend binds the colours: `COLORS[i]` goes to `REGIONS[i]`, because `legend(REGIONS)` lists them in that order, whatever the order of the rows (the first row, Asia, is orange). Keep the two arrays in the same order. Without a legend, an array goes out in the order each region first appears in the rows.
 - Hovering a dot shows dbox's default tooltip. The types declare no way to change it.

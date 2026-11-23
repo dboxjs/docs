@@ -87,6 +87,8 @@ d3.json('data.json', function (error, json) {
 
 Source: FiveThirtyEight, the median age of the members of each US Congress on its first day, for the Senate and the House. The example loads [data.json](pathname:///examples/timeline/data.json): one row per Congress, 53 rows from 1919 to 2023, with the date as text and one column of ages per chamber.
 
+The x column must hold text in the form `YYYY-MM-DD`, or a `Date`. Write a year as `1990-01-01`: a year such as `"1990"`, `1990` or `"1990-01"` draws no line, and raises no error.
+
 ```json
 { "date": "1919-01-03", "Senate": 56.8, "House": 49.7 }
 ```
@@ -103,7 +105,7 @@ The reference for this chart's layer is [`Timeline`](../reference/interfaces/Tim
 - [`data({ raw: rows })`](../reference/interfaces/Chart.md#data): the rows already in memory. The example fetches `data.json` with `d3.json` and passes the parsed array.
 - [`layer(dbox.timeline)`](../reference/interfaces/Chart.md#layer), then [`x('date')`](../reference/interfaces/Timeline.md#x): the column with the dates.
 - [`series(['Senate', 'House'])`](../reference/interfaces/Timeline.md#series): the columns to draw as lines, one each.
-- [`colors(['#2a78d6', '#eb6834'])`](../reference/interfaces/Timeline.md#colors): an array, in the order of `series`: Senate blue, House orange. Never pass a d3 scale: a timeline ignores it and draws its own colours.
+- [`colors(['#2a78d6', '#eb6834'])`](../reference/interfaces/Timeline.md#colors): an array, in the order of `series`: Senate blue, House orange. There is no legend here, so dbox hands the colours out in the order it draws the lines; with a legend of two or more names they would go to the legend's names in order instead. Never pass a d3 scale: a timeline ignores it and draws its own colours.
 - [`labels('last')`](../reference/interfaces/Timeline.md#labels): one label at the end of each line, with the series name and its last value. [`labels('all')`](../reference/interfaces/Timeline.md#labels) labels every point instead.
 - [`end()`](../reference/interfaces/Layer.md#end), then [`draw()`](../reference/interfaces/Chart.md#draw): back to the chart, then draw it.
 

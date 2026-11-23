@@ -54,7 +54,14 @@ function notFound(req, res) {
 
 http
   .createServer((req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    } catch {
+      // A malformed escape such as %E0%A4%A: answer it, do not die.
+      res.writeHead(400).end('bad request');
+      return;
+    }
     if (pathname + '/' === baseUrl) {
       res.writeHead(301, { Location: baseUrl });
       return res.end();
