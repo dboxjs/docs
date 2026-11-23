@@ -52,10 +52,55 @@ After the four restores the full suite was run once, green (below, in the report
 
 `llms.txt` and the `.md` twins link to absolute URLs under `https://dboxjs.github.io/docs/`, which is not live yet. Build with `SITE_URL=http://127.0.0.1:3210` and they link to the local preview instead (`docusaurus.config.js` reads it for `url`; `scripts/llms-twins.js` takes its links from the config). Unset, nothing changes, and `tests/agents.spec.js` still pins the published URL. `npm run check:site-url` builds with the override, checks `llms.txt`, `getting-started.md` and `charts/columns.md`, then rebuilds with the default.
 
+## How the rounds ran
+
+- The preview was built with `SITE_URL=http://127.0.0.1:3210` and served with `npm run serve -- --port 3210 --host 127.0.0.1`.
+- Each round sent three fresh general-purpose agents in one message, running on Sonnet, a typical coding agent. Each worked in an empty folder outside this repo, holding only its CSV, so it could not copy this repo's examples.
+- Each agent got only these lines, with its own paths and chart type:
+
+  > Here is a CSV: `<folder>/<file>.csv`
+  > dbox's documentation index is http://127.0.0.1:3210/docs/llms.txt, and you may fetch any URL it links to (with curl if your fetch tool refuses a local address).
+  > Write `<folder>/index.html`, plus any files it loads (in that folder), that draws a `<timeline | bar chart | scatter plot>` of this data with dbox 0.2.
+  > Don't open it in a browser.
+  > Use only the CSV and the documentation over HTTP; do not read other files on this machine.
+  > When done, reply in under 10 lines: the files you wrote, which doc pages you read, and anything in the docs that was unclear or seemed wrong.
+
+- Afterwards their folders were copied to `out/<round>/<n>/`, the site was rebuilt without `SITE_URL`, and the test ran: `AGENT_TEST=1 AGENT_ROUND=<round> npx playwright test tests/agent.spec.js --project=desktop --workers=2`.
+- The controller also screenshotted each page over HTTP and looked at it.
+
 ## Round 1
 
-(The controller fills this in: date, quota check, the three agents' prompts, each page's result, what failed and which docs page was fixed.)
+2026-11-23, 15:29. Usage: 30% of the 5-hour window and 52% of the week.
+
+| n | Chart | Result | What the agent wrote |
+|---|---|---|---|
+| 1 | timeline of rainfall.csv | **draws** (first attempt) | Rows inlined as `data.js` (so it works from file://); `dbox.timeline`, time x axis, `series(['rain_mm'])`, `labels('last')`. All 48 months drawn, axis and end label correct. |
+| 2 | bars of prices.csv | **draws** (first attempt) | Rows inlined and sorted; horizontal bars with `y('country')` and `x('inflation_pct')`, 130 px left margin. All 26 bars, labels fit. It coloured them with a `d3.scaleOrdinal()` whose range was the same blue 26 times. |
+| 3 | scatter of countries.csv | **draws** (first attempt) | Rows inlined as `data.js` (some names hold commas); `fill('region')` with seven regions and a legend. All 94 dots, colours match the legend. |
+
+`tests/agent.spec.js`: 3 passed, with no page errors and no requests off the pinned jsDelivr URLs.
+
+What the agents found unclear:
+- Rule 4 read as if bars always need a d3 scale, so agent 2 built a scale out of one repeated colour, though the columns example passes an array. **Docs fix:** rule 4 now says a scale is needed only when bars differ in colour; one colour in an array is enough. Changed in core's `AGENTS.md` (`93422e5`) and copied here (`3e838c3`).
+- Whether `minZero` suits a one-series timeline or fertility values. Left as is: the reference describes `minZero`.
+- How the legend list maps to the data's categories. Left for review (see Round 2).
+- Agent 2's fetch tool showed only the first 2 KB or so of getting-started.md. That is a limit of the tool, not the page.
 
 ## Round 2
 
-(Same, with three new agents, after any docs fix.)
+2026-11-23, 15:33, three new agents after the rule 4 fix. Usage: 32% of the 5-hour window and 52% of the week.
+
+| n | Chart | Result | What the agent wrote |
+|---|---|---|---|
+| 1 | timeline of rainfall.csv | **draws** (first attempt) | Rows inlined; timeline with `series(['rain_mm'])` and y from 0. Same chart as round 1. |
+| 2 | bars of prices.csv | **draws** (first attempt) | Loads `prices.csv` with `d3.csv`, so it needs HTTP. Parses numbers, sorts, uses **a one-colour array** (the reworded rule worked). All 26 bars. |
+| 3 | scatter of countries.csv | **draws** (first attempt) | Fertility on x and urban % on y, seven regions, legend on the right, colours in legend order. All 94 dots, colours match the legend. |
+
+`tests/agent.spec.js` with `AGENT_ROUND=round2`: 3 passed, with no page errors and no off-pin requests.
+
+What the agents found unclear (no page failed, so no further fix):
+- Agent 3 saw rule 4 say a scatter's colours go "in the order each category is first drawn", while the scatter page says "keep the legend and colours in the same order". Both hold, because the legend is drawn first, so its order is the first-drawn order. A rule that says so outright would help. Noted for review.
+- Agent 2 asked whether `fill()` is needed with a plain array. Margin sizes for long names and legends are guesses everywhere; the pages give the example's numbers.
+- Agent 1 asked how a CSV date column is parsed. The timeline page covers text `YYYY-MM-DD` dates.
+
+**Result: 6 of 6 draw on the first attempt across the two rounds.**
