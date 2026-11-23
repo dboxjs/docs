@@ -13,16 +13,22 @@ function typeOf(file) {
 }
 
 // Answers every off-site request from the repo, so tests never reach the network.
-function routeCdn(page) {
+async function routeCdn(page) {
+  const { readPin, dboxUrl } = await import('../scripts/pin.mjs');
+  const pinned = dboxUrl(readPin(), '');
   const errors = [];
 
   page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
     const url = new URL(route.request().url());
 
     if (url.hostname === 'cdn.jsdelivr.net') {
-      const core = url.pathname.match(/^\/(?:npm\/@dboxjs\/core@[^/]+|gh\/dboxjs\/core@[^/]+)\/(.+)$/);
-      if (core) {
-        const file = path.join(root, 'vendor', 'dbox', core[1]);
+      if (/^\/(npm\/@dboxjs\/core|gh\/dboxjs\/core)@/.test(url.pathname)) {
+        if (!url.href.startsWith(pinned)) {
+          const requested = url.pathname.match(/@dboxjs\/core@[^/]+|dboxjs\/core@[^/]+/)[0].replace(/^dboxjs/, '@dboxjs');
+          errors.push(`@dboxjs/core ${requested.split('@').pop()} is requested, the pin is ${pinned}`);
+          return route.fulfill({ status: 404, body: 'not the pinned dbox' });
+        }
+        const file = path.join(root, 'vendor', 'dbox', url.href.slice(pinned.length));
         if (fs.existsSync(file)) {
           return route.fulfill({ body: fs.readFileSync(file), contentType: typeOf(file) });
         }

@@ -22,16 +22,17 @@ function scripts(file) {
 }
 
 function jsdelivr(src) {
-  const m = src.match(/cdn\.jsdelivr\.net\/npm\/((?:@[^/]+\/)?[^@/]+)@([^/]+)\//);
-  return m && { name: m[1], version: m[2] };
+  const m = src.match(/cdn\.jsdelivr\.net\/npm\/((?:@[^/]+\/)?[^@/]+)@([^/]+)\/(.+)$/);
+  return m && { name: m[1], version: m[2], file: m[3] };
 }
 
-test('every example loads the five globals, in order, before dbox', () => {
+test('every example loads the five globals, in order, before dbox', async () => {
   for (const file of pages()) {
     const srcs = scripts(file);
-    const names = srcs.map((s) => (jsdelivr(s) || {}).name);
-    const expected = [...GLOBALS, '@dboxjs/core'];
-    expect(names.slice(0, 6), file).toEqual(expected);
+    const { readPin, dboxUrl } = await import('../scripts/pin.mjs');
+    const names = srcs.slice(0, 5).map((s) => (jsdelivr(s) || {}).name);
+    expect(names, file).toEqual(GLOBALS);
+    expect(srcs[5], file).toBe(dboxUrl(readPin(), 'dist/dbox.min.js'));
     expect(srcs[6], file).toBe('chart.js');
     expect(srcs.length, file).toBe(7);
   }
@@ -43,6 +44,8 @@ test('every global is the version the repo tests', () => {
       const j = jsdelivr(src);
       if (!j || !GLOBALS.includes(j.name)) continue;
       expect(j.version, file + ' ' + j.name).toBe(pkg.devDependencies[j.name]);
+      const onDisk = path.join(root, 'node_modules', j.name, j.file);
+      expect(fs.existsSync(onDisk), file + ' ' + src + ' is not in node_modules').toBe(true);
     }
   }
 });
@@ -51,7 +54,7 @@ test('dbox is the pinned version', async () => {
   const { readPin, dboxUrl } = await import('../scripts/pin.mjs');
   const expected = dboxUrl(readPin(), 'dist/dbox.min.js');
   for (const file of pages()) {
-    const core = scripts(file).find((s) => s.includes('@dboxjs/core'));
+    const core = scripts(file)[5];
     expect(core, file).toBe(expected);
   }
 });
