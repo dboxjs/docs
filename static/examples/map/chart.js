@@ -8,8 +8,10 @@
  */
 
 var width = Math.max(300, document.getElementById('chart').clientWidth);
-var phone = width < 600;
-var height = phone ? 360 : 480;
+// Zoom 5 draws the country about 720 px wide, centred, with the legend over the
+// right 125 px, so it needs a frame of about 1000 px; below that, zoom 4.
+var big = width >= 1000;
+var height = big ? 480 : 360;
 
 // Leaflet draws into an element of its own, which needs a size before it does.
 var wrapper = document.createElement('div');
@@ -30,7 +32,7 @@ var config = {
       url: 'mx-states.json',
       center: [23.6, -102.5],
       objects: ['states'],
-      zoom: phone ? 4 : 5,
+      zoom: big ? 5 : 4,
       minZoom: 3,
       maxZoom: 10,
       // The value a shape is matched on: its INEGI code.

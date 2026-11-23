@@ -76,3 +76,9 @@ test('a stylesheet an example links is a pinned global that exists', () => {
     }
   }
 });
+
+test('the map example links the pinned leaflet.css', () => {
+  const html = fs.readFileSync(path.join(root, 'static', 'examples', 'map', 'index.html'), 'utf8');
+  const hrefs = [...html.matchAll(/<link[^>]*\srel="stylesheet"[^>]*\shref="([^"]+)"/g)].map((m) => m[1]);
+  expect(hrefs).toContain(`https://cdn.jsdelivr.net/npm/leaflet@${pkg.devDependencies.leaflet}/dist/leaflet.css`);
+});

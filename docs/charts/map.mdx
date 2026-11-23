@@ -5,7 +5,7 @@ description: A choropleth on a Leaflet map, a shape coloured by a value for each
 
 import Example from '@site/src/components/Example';
 
-<Example name="map" height={600} />
+<Example name="map" height={500} />
 
 {/* example: map/chart.js */}
 ```js title="chart.js"
@@ -19,8 +19,10 @@ import Example from '@site/src/components/Example';
  */
 
 var width = Math.max(300, document.getElementById('chart').clientWidth);
-var phone = width < 600;
-var height = phone ? 360 : 480;
+// Zoom 5 draws the country about 720 px wide, centred, with the legend over the
+// right 125 px, so it needs a frame of about 1000 px; below that, zoom 4.
+var big = width >= 1000;
+var height = big ? 480 : 360;
 
 // Leaflet draws into an element of its own, which needs a size before it does.
 var wrapper = document.createElement('div');
@@ -41,7 +43,7 @@ var config = {
       url: 'mx-states.json',
       center: [23.6, -102.5],
       objects: ['states'],
-      zoom: phone ? 4 : 5,
+      zoom: big ? 5 : 4,
       minZoom: 3,
       maxZoom: 10,
       // The value a shape is matched on: its INEGI code.
@@ -118,13 +120,13 @@ The shapes are [mx-states.json](pathname:///examples/map/mx-states.json), a Topo
 - Leaflet's stylesheet, `leaflet.css` at leaflet@1.3.1 from jsDelivr, in the `<head>` of `index.html`. Without it the map's panes, controls and tiles are not laid out.
 - A `<div id="leaflet-wrapper">` that the example creates inside `#chart`, with a width and a height in px. Leaflet won't draw into an element with no size.
 - `bindTo: 'leaflet-wrapper'` in the config: an element id, without the `#`. The chart is not bound with `bindTo('#chart')` as the other examples are.
-- `size`: the same width and height as the wrapper (480 px tall, 360 px under 600 px wide), with no margins.
+- `size`: the same width and height as the wrapper (480 px tall from 1000 px wide, otherwise 360 px), with no margins.
 - `xAxis` and `yAxis`: both `enabled: false`.
 - `map.topojson`:
   - `url`: the shapes file, next to the page.
   - `objects: ['states']`: the object to draw.
   - `center: [23.6, -102.5]`: the middle of Mexico, as latitude then longitude.
-  - `zoom`, `minZoom`, `maxZoom`: start at 5 (4 on a phone), and allow 3 to 10.
+  - `zoom`, `minZoom`, `maxZoom`: start at 5 on a frame 1000 px wide or more and at 4 on a narrower one, and allow 3 to 10.
   - `parser`: reads the value a shape is matched on, here the `state_code`.
   - `id`: the id of a shape's element.
 - `map.formatLegend`: formats the numbers in the colour legend, here with thousands separators.
@@ -140,14 +142,14 @@ The map's tiles come from OpenStreetMap France, which dbox uses unless the confi
 
 ## On a phone
 
-On a 390 px phone the map is 360 px tall and starts at zoom 4 instead of 5. The view is also cropped on the right: the zoom level is fixed, so the Yucatán peninsula is half out of the frame. The colour legend sits on the map, at its right edge, and covers the part that is left. Leaflet's zoom buttons are at the top left. The map moves with a finger; scrolling the page with a finger on the map moves the map instead, so leave the margin around it to scroll.
+On a 390 px phone the map is 360 px tall, at zoom 4 as on any frame under 1000 px wide. The country is drawn about 360 px wide, so it just fills the width, and the colour legend sits on the map at its right edge and covers part of the Yucatán peninsula. Leaflet's zoom buttons are at the top left. Dragging the map did not move it in a test at 358 px (a drag with a touch-enabled browser).
 
 ## Known limits
 
-- On a phone, the legend covers part of the Yucatán.
-- The starting zoom is the same whatever the width, so a frame narrower than about 900 px, such as the example on this page, crops the east of the country: the Yucatán peninsula, under the legend, is cut by the map's right edge. The view lock (below) limits how far a viewer can pan.
+- On a phone, the legend covers part of the Yucatán. That holds for any frame under about 600 px wide.
+- The zoom is chosen from the width the chart finds: 5 from 1000 px wide, otherwise 4. At 5 the country is about 720 px wide and the legend covers the right 125 px, so a narrower frame cut the country at the legend; below 1000 px the whole country shows clear of it, from 700 px up.
 - Regions whose value is 0 are not drawn: Leaflet drops them. Every state here has a value above 0.
-- The view is locked to 5 degrees around the centre, so the map can't be panned past that.
+- Dragging the map did not move it in a test, at zoom 4 or 5 or after one step of the zoom buttons, so the view stays on the country. The code limits the view to 5 degrees around the centre.
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns.
 - The shapes file's source is not recorded (see Data).
 - The types declare no tooltip option; hovering a state shows dbox's default.

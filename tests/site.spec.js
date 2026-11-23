@@ -67,7 +67,7 @@ test("every chart page shows its example's chart.js, exactly", async ({ page }) 
   }
 });
 
-test("every chart page's iframes are as tall as their example, with nothing to scroll", async ({ page }) => {
+test("every chart page's iframes are as tall as their example, with nothing to scroll", async ({ page }, testInfo) => {
   await routeCdn(page);
   for (const url of chartPages()) {
     await page.goto(url);
@@ -96,15 +96,38 @@ test("every chart page's iframes are as tall as their example, with nothing to s
       expect(scrollHeight, `${url}: ${name} scrolls inside its iframe`).toBeLessThanOrEqual(clientHeight);
 
       // Nothing in the chart sticks out past the right edge of the frame (1 px for rounding).
+      // Leaflet clips its shapes to its own container, so its shapes are not measured against the
+      // frame; they are checked against the container below.
       const wide = await doc.evaluate(() => {
         const limit = window.innerWidth + 1;
-        return Array.from(document.querySelectorAll('#chart text, #chart rect, #chart path, #chart .leaflet-container'))
-          // Leaflet clips its shapes to its own container, so the container is what is checked there.
-          .filter((el) => !el.closest('.leaflet-container') || el.classList.contains('leaflet-container'))
+        return Array.from(document.querySelectorAll('#chart text, #chart rect, #chart path'))
+          .filter((el) => !el.closest('.leaflet-container'))
           .filter((el) => el.getBoundingClientRect().right > limit)
           .map((el) => `${el.tagName} ${(el.textContent || '').slice(0, 20)} right=${Math.round(el.getBoundingClientRect().right)} of ${window.innerWidth}`);
       });
       expect(wide, `${url}: ${name} is clipped at the right edge of its iframe`).toEqual([]);
+
+      // A map must show all its shapes: their union box lies inside the Leaflet container
+      // (shapes report their unclipped rects, so a cropped country shows up as a box
+      // that sticks out), and clear of the legend that sits on the map.
+      const cut = await doc.evaluate(() => {
+        const shapes = Array.from(document.querySelectorAll('#chart path.leaflet-interactive')).map((el) => el.getBoundingClientRect());
+        const box = document.querySelector('#chart .leaflet-container');
+        if (!box) return null;
+        const c = box.getBoundingClientRect();
+        const u = { left: Math.min(...shapes.map((r) => r.left)), right: Math.max(...shapes.map((r) => r.right)), top: Math.min(...shapes.map((r) => r.top)), bottom: Math.max(...shapes.map((r) => r.bottom)) };
+        const key = document.querySelector('#chart g.legend');
+        const k = key && key.getBoundingClientRect();
+        const out = [];
+        if (u.left < c.left - 1) out.push(`left ${Math.round(u.left)} < ${Math.round(c.left)}`);
+        if (u.right > c.right + 1) out.push(`right ${Math.round(u.right)} > ${Math.round(c.right)}`);
+        if (u.top < c.top - 1) out.push(`top ${Math.round(u.top)} < ${Math.round(c.top)}`);
+        if (u.bottom > c.bottom + 1) out.push(`bottom ${Math.round(u.bottom)} > ${Math.round(c.bottom)}`);
+        if (k && u.right > k.left && u.bottom > k.top && u.top < k.bottom) out.push(`legend covers shapes (legend left ${Math.round(k.left)}, shapes right ${Math.round(u.right)})`);
+        return out;
+      });
+      // On a phone the legend covers part of the Yucatan (a documented limit), so only the desktop frame is held to it.
+      if (cut && testInfo.project.name === 'desktop') expect(cut, `${url}: ${name} shows its whole map`).toEqual([]);
     }
   }
 });

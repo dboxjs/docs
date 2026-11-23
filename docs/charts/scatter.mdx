@@ -120,5 +120,5 @@ On a 390 px phone the chart is 320 px tall and the right margin drops to 24 px. 
 
 - The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
 - The dots have one size and overlap where the data is dense. There is no option for a smaller dot or a transparent one.
-- Dbox hands the colours out in the order it meets each region. If your array and legend don't follow the same order, the key and the dots disagree.
+- Keep the `REGIONS` legend array and the `COLORS` array in the same order. With them in step, each region drew in its own colour here, whatever the order of the rows (the first row, Asia, is orange).
 - Hovering a dot shows dbox's default tooltip. The types declare no way to change it.

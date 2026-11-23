@@ -22,10 +22,10 @@ const EXAMPLES = [
   { name: 'timeline', marks: 'svg circle.dot', min: 106, height: 520, spread: 'x', spreadMin: 53 },
   // Warming stripes: 18 decades by up to 10 years in a decade, 176 cells.
   { name: 'heatmap', marks: 'svg rect.grid-cell', min: 176, height: 420, spread: 'xy', spreadMin: 176 },
-  // 165 countries: dots are spread both ways.
-  { name: 'scatter', marks: 'svg circle[class^="scatter-"]', min: 165, height: 560, spread: 'xy', spreadMin: 100 },
-  // 32 states drawn as Leaflet paths.
-  { name: 'map', marks: 'path.leaflet-interactive', min: 32, height: 600, spread: null },
+  // 165 countries, 165 distinct (x, y) pairs measured. A collapsed x leaves 91 and a collapsed y 130, so 150 fails both.
+  { name: 'scatter', marks: 'svg circle[class^="scatter-"]', min: 165, height: 560, spread: 'xy', spreadMin: 150 },
+  // 32 states drawn as Leaflet paths, 32 distinct centres at every zoom (a wrong zoom is caught by the whole-map check in site.spec.js).
+  { name: 'map', marks: 'path.leaflet-interactive', min: 32, height: 500, spread: 'xy', spreadMin: 30 },
 ];
 
 module.exports = { EXAMPLES };
