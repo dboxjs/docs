@@ -60,6 +60,8 @@ test('dbox is the pinned version', async () => {
 });
 
 test('CI never builds against a local path', async () => {
+  // The weekly run sets DBOX_PIN to a path on purpose: it tests core master.
+  test.skip(!!process.env.DBOX_PIN, 'DBOX_PIN is set: the weekly run builds against a core checkout on purpose');
   const { readPin } = await import('../scripts/pin.mjs');
   if (process.env.CI) expect(readPin().source).not.toBe('path');
 });

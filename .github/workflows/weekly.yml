@@ -1,0 +1,47 @@
+name: Weekly, against core master
+
+# Never required. It reports only by failing: GitHub emails a failed
+# scheduled run. It builds the site against dboxjs/core at master, to catch
+# a change in core that breaks an example before a release does.
+#
+# Until core master has index.d.ts (the 0.2.2 types branch), this run fails
+# at fetch-dbox, which copies index.d.ts from the checkout. That is expected.
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DBOX_PIN: '{"source":"path","path":"core","version":"0.2.2"}'
+  DBOX_CORE_DIR: core
+
+jobs:
+  core-master:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: dboxjs/core
+          ref: master
+          path: core
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run fetch-dbox
+      - run: npm run check:examples
+      - run: npm run typecheck
+      - run: npm run build
+      # The pins test skips itself while DBOX_PIN is set.
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: test-results/

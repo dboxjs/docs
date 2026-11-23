@@ -1,0 +1,66 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "customManagers": [
+    {
+      "description": "@dboxjs/core: the npm pin in dbox.pin.json and the dbox script tag in every example. A gh or path pin has no version Renovate can bump, so the pin patterns require source npm.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^dbox\\.pin\\.json$/",
+        "/^static/examples/[^/]+/index\\.html$/",
+        "/^tests/fixtures/example-pins\\.html$/",
+        "/^docs/.+\\.mdx?$/"
+      ],
+      "matchStrings": [
+        "\"source\"\\s*:\\s*\"npm\"[^}]*?\"version\"\\s*:\\s*\"(?<currentValue>[^\"]+)\"",
+        "\"version\"\\s*:\\s*\"(?<currentValue>[^\"]+)\"[^}]*?\"source\"\\s*:\\s*\"npm\"",
+        "cdn\\.jsdelivr\\.net/npm/@dboxjs/core@(?<currentValue>[^/\"'\\s]+)/"
+      ],
+      "depNameTemplate": "@dboxjs/core",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "The five globals every example loads from jsDelivr. Each is also a devDependency, so one group per package moves both.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^static/examples/[^/]+/index\\.html$/",
+        "/^tests/fixtures/example-pins\\.html$/",
+        "/^docs/.+\\.mdx?$/"
+      ],
+      "matchStrings": [
+        "cdn\\.jsdelivr\\.net/npm/(?<depName>d3|lodash|topojson|d3-tip|leaflet)@(?<currentValue>[^/\"'\\s]+)/"
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["d3", "@types/d3"],
+      "allowedVersions": "<5",
+      "groupName": "d3"
+    },
+    {
+      "matchPackageNames": ["lodash"],
+      "groupName": "lodash"
+    },
+    {
+      "matchPackageNames": ["topojson"],
+      "allowedVersions": "<3",
+      "groupName": "topojson"
+    },
+    {
+      "matchPackageNames": ["d3-tip"],
+      "allowedVersions": "/^0\\.9\\./",
+      "groupName": "d3-tip"
+    },
+    {
+      "matchPackageNames": ["leaflet"],
+      "allowedVersions": "<2",
+      "groupName": "leaflet"
+    },
+    {
+      "matchPackageNames": ["@docusaurus/**"],
+      "groupName": "docusaurus"
+    }
+  ]
+}
