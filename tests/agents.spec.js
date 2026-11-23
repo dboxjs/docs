@@ -142,21 +142,21 @@ fileTest('llms-full.txt opens with the load order and the rules, before any page
   expect(full).not.toMatch(/link to every page/);
 });
 
-fileTest('both files run intro, getting started, rules, charts, guides, reference', async ({ request }) => {
+fileTest('both files run intro, getting started, rules, charts, guides, migration, limitations, reference, not maintained, contributing', async ({ request }) => {
   const rank = (url) => {
     const p = new URL(url, SITE).pathname;
     if (/^\/docs\/?(index\.md)?$/.test(p)) return 0;
-    return [null, /getting-started/, /rules-for-code/, /\/charts\//, /\/guides\//, /\/reference/].findIndex((g, i) => g && g.test(p));
+    return [null, /getting-started/, /rules-for-code/, /\/charts\//, /\/guides\//, /migrating-from/, /known-limitations/, /\/reference/, /not-maintained/, /contributing/].findIndex((g, i) => g && g.test(p));
   };
   const idx = await (await request.get('/docs/llms.txt')).text();
   const links = [...idx.matchAll(/^- \[[^\]]*\]\((\S+?)\)/gm)].map((m) => m[1]);
   const ranks = links.map(rank);
   expect(ranks.every((r) => r >= 0), 'every link is in a group').toBe(true);
   expect(ranks, 'llms.txt order').toEqual([...ranks].sort((a, b) => a - b));
-  expect(new Set(ranks).size).toBe(6);
+  expect(new Set(ranks).size).toBe(10);
 
   const full = await (await request.get('/docs/llms-full.txt')).text();
-  const heads = ['\n## dbox\n', '\n## Getting started', '\n## Rules for code', '\n## Bars', '\n## Dark pages', '\n## dbox API reference'];
+  const heads = ['\n## dbox\n', '\n## Getting started', '\n## Rules for code', '\n## Bars', '\n## Dark pages', '\n## Migrating from 0.1.9', '\n## Known limitations', '\n## dbox API reference', '\n## Packages not maintained', '\n## Contributing'];
   const at = heads.map((h) => full.indexOf(h));
   heads.forEach((h, i) => expect(at[i], h).toBeGreaterThan(-1));
   expect(at, 'llms-full order').toEqual([...at].sort((a, b) => a - b));

@@ -183,3 +183,117 @@ test('the reference documents the chart and every layer', async ({ page, request
   await page.goto('/docs/reference/interfaces/Bars');
   await expect(page.locator('article').getByRole('heading', { name: /^stackBy\b/ })).toBeVisible();
 });
+
+// ---------------------------------------------------------------------------
+// Task B11: packages that are not maintained, and the 0.1.9 stand-in.
+// ---------------------------------------------------------------------------
+
+// Every built doc page: the html files under build/ that carry a docs-doc-id-* class,
+// as { route, html }. Examples, assets and images are skipped.
+function builtDocPages() {
+  const build = path.join(__dirname, '..', 'build');
+  const pages = [];
+  (function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (['assets', 'examples', 'img'].includes(entry.name) && dir === build) continue;
+        walk(full);
+      } else if (entry.name.endsWith('.html')) {
+        const html = fs.readFileSync(full, 'utf8');
+        if (!/class="[^"]*\bdocs-doc-id-/.test(html)) continue;
+        const rel = path.relative(build, full).split(path.sep).join('/').replace(/\.html$/, '').replace(/(^|\/)index$/, '');
+        pages.push({ route: '/docs/' + rel, html });
+      }
+    }
+  })(build);
+  return pages;
+}
+
+// The text of every <code> element (code blocks and inline code), tags and entities removed.
+function codeTexts(html) {
+  const decode = (s) => s
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  return [...html.matchAll(/<code\b[^>]*>([\s\S]*?)<\/code>/g)].map((m) => decode(m[1].replace(/<[^>]*>/g, '')));
+}
+
+const STAND_IN = /window\.require\s*=(?!=)/;
+
+test('the not-maintained page names every package and no chart page uses one', async ({ page }, testInfo) => {
+  expect((await page.goto('/docs/not-maintained')).status()).toBe(200);
+  // One list item per package, the name in code, so "area" is not found inside "stacked-area".
+  const names = await page.locator('article li code').allTextContents();
+  for (const pkg of ['treemap', 'radar', 'distro', 'map', 'area', 'stacked-area', 'cli', 'layer-scaffold']) {
+    expect(names, `the page lists ${pkg}`).toContain(pkg);
+  }
+
+  // The file check reads files only: once is enough.
+  if (testInfo.project.name !== 'desktop') return;
+  const examples = path.join(__dirname, '..', 'static', 'examples');
+  const dirs = fs.readdirSync(examples, { withFileTypes: true }).filter((d) => d.isDirectory());
+  let checked = 0;
+  for (const d of dirs) {
+    const file = path.join(examples, d.name, 'chart.js');
+    if (!fs.existsSync(file)) continue;
+    checked++;
+    expect(fs.readFileSync(file, 'utf8'), `${d.name}/chart.js`).not.toMatch(/\bdbox\.(radar|distro|treemap|map)\b/);
+  }
+  expect(checked, 'example chart.js files were checked').toBeGreaterThan(10);
+});
+
+test('no page teaches a window.require stand-in', async ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'file-only test: runs in the desktop project');
+  const MIGRATION = '/docs/migrating-from-0.1.9';
+  const pages = builtDocPages();
+  expect(pages.length, 'doc pages found in build/').toBeGreaterThan(20);
+  expect(pages.map((p) => p.route), 'the migration page is built').toContain(MIGRATION);
+
+  // Every page but the migration page: no stand-in in any code, block or inline.
+  for (const { route, html } of pages.filter((p) => p.route !== MIGRATION)) {
+    const hits = codeTexts(html).filter((t) => STAND_IN.test(t));
+    expect(hits, `${route} shows window.require = in code`).toEqual([]);
+  }
+
+  // The migration page shows it only in a fenced block that its source marks, directly
+  // above the fence, with the HTML comment below (the page is .md, so CommonMark). A marker
+  // with no stand-in under it fails too, so the marker is not decoration.
+  const src = fs.readFileSync(path.join(__dirname, '..', 'docs', 'migrating-from-0.1.9.md'), 'utf8');
+  const MARK = '<!-- migration: remove -->';
+  const lines = src.split('\n');
+  let fenced = 0;
+  let marked = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^```/.test(lines[i])) continue;
+    const end = lines.findIndex((l, j) => j > i && /^```\s*$/.test(l));
+    expect(end, `an unclosed code fence at line ${i + 1}`).toBeGreaterThan(i);
+    const body = lines.slice(i + 1, end).join('\n');
+    if (STAND_IN.test(body)) {
+      fenced++;
+      let k = i - 1;
+      while (k >= 0 && lines[k].trim() === '') k--;
+      expect(lines[k], `the window.require block at line ${i + 1} follows the remove marker`).toBe(MARK);
+    }
+    i = end;
+  }
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] !== MARK) continue;
+    marked++;
+    let k = i + 1;
+    while (k < lines.length && lines[k].trim() === '') k++;
+    expect(lines[k], `the marker at line ${i + 1} sits directly above a code fence`).toMatch(/^```/);
+    const end = lines.findIndex((l, j) => j > k && /^```\s*$/.test(l));
+    expect(STAND_IN.test(lines.slice(k + 1, end).join('\n')), `the marker at line ${i + 1} marks a window.require block`).toBe(true);
+  }
+  expect(fenced, 'the migration page shows the stand-in to remove').toBeGreaterThan(0);
+  expect(marked).toBe(fenced);
+
+  // The built page shows exactly those blocks and nothing else with a stand-in.
+  const built = pages.find((p) => p.route === MIGRATION);
+  expect(codeTexts(built.html).filter((t) => STAND_IN.test(t)).length, 'built migration page: blocks with a stand-in').toBe(fenced);
+
+  // The checks can fail.
+  expect(STAND_IN.test('window.require = function () {}')).toBe(true);
+  expect(STAND_IN.test('if (window.require === undefined) {}')).toBe(false);
+});

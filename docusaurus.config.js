@@ -98,8 +98,8 @@ const config = {
         excludeImports: true,
         // The Example tag stays in the output, so the post-build step can turn it into a link.
         preserveComponents: ['Example'],
-        // Intro, getting started, rules, charts, guides, reference.
-        includeOrder: ['intro.md', 'getting-started.mdx', 'rules-for-code.md', 'charts/**', 'guides/**', 'reference/**'],
+        // Intro, getting started, rules, charts, guides, migration, limitations, reference, not maintained, contributing.
+        includeOrder: ['intro.md', 'getting-started.mdx', 'rules-for-code.md', 'charts/**', 'guides/**', 'migrating-from-0.1.9.md', 'known-limitations.md', 'reference/**', 'not-maintained.md', 'contributing.md'],
         rootContent: llmsRootContent(),
         fullRootContent: llmsRootContent(),
       },
