@@ -161,6 +161,21 @@ test('the reference documents the chart and every layer', async ({ page, request
     const res = await request.get(`/docs/reference/interfaces/${name}`, { maxRedirects: 0 });
     expect(res.status(), `/docs/reference/interfaces/${name}`).toBe(200);
   }
+  // One reference index: /docs/reference, which is what the sidebar category links to.
+  expect((await request.get('/docs/reference', { maxRedirects: 0 })).status()).toBe(200);
+  expect((await request.get('/docs/category/reference', { maxRedirects: 0 })).status(), 'no second index page').toBe(404);
+  await page.goto('/docs/reference');
+  // On a phone the sidebar sits in a drawer behind the menu button.
+  const toggle = page.getByRole('button', { name: /toggle navigation bar/i });
+  if (await toggle.isVisible()) await toggle.click();
+  const category = page.locator('.theme-doc-sidebar-menu').getByRole('link', { name: 'Reference', exact: true });
+  expect(new URL(await category.getAttribute('href'), page.url()).pathname).toBe('/docs/reference');
+  // Each layer page lists a method it declares, so an emptied page fails.
+  const declared = { Timeline: 'series', Heatmap: 'colorLegend', Scatter: 'figure', Spineplot: 'category', Leaflet: 'colorLegend' };
+  for (const [name, method] of Object.entries(declared)) {
+    await page.goto(`/docs/reference/interfaces/${name}`);
+    await expect(page.locator('article').getByRole('heading', { name: new RegExp(`^${method}\\b`) }), name).toBeVisible();
+  }
   await page.goto('/docs/reference/interfaces/Chart');
   const chart = page.locator('article');
   await expect(chart.getByRole('heading', { name: /^draw\b/ })).toBeVisible();
