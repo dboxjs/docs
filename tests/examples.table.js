@@ -26,6 +26,10 @@ const EXAMPLES = [
   { name: 'scatter', marks: 'svg circle[class^="scatter-"]', min: 165, height: 560, spread: 'xy', spreadMin: 150 },
   // 32 states drawn as Leaflet paths, 32 distinct centres at every zoom (a wrong zoom is caught by the whole-map check in site.spec.js).
   { name: 'map', marks: 'path.leaflet-interactive', min: 32, height: 500, spread: 'xy', spreadMin: 30 },
+  // The stacked chart again, restyled by the nine --dbox-* variables: same 25 segments, 5 regions.
+  { name: 'guide-theming', marks: 'g.division rect', min: 25, height: 560, spread: 'x', spreadMin: 5 },
+  // The columns chart on a dark page with no addStyle: 38 years, one column each.
+  { name: 'guide-dark', marks: 'svg rect.bar', min: 38, height: 460, spread: 'x', spreadMin: 38 },
 ];
 
 module.exports = { EXAMPLES };

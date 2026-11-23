@@ -1,0 +1,121 @@
+---
+title: Dark pages
+description: What a dbox chart does on a dark page with no theming, and the one thing to add for its tooltip.
+---
+
+import Example from '@site/src/components/Example';
+
+Put a dbox chart on a dark page and it takes the page's colours; you don't theme it. The example below is the [columns](../charts/columns.mdx) chart on a page whose only styling is `body { background: #1a1a19; color: #f0efec }`. It sets no `addStyle`, no `--dbox-*` variable and no `color-scheme`. Hover a column to see the one thing that does not follow.
+
+<Example name="guide-dark" height={460} />
+
+{/* example: guide-dark/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.csv, as the bars layer draws it. The CSV is text; the layer
+ * turns its x and y columns into numbers, so the year arrives as a number.
+ * @typedef {{ year: number, km2: number }} Row
+ * @example
+ * { year: 1995, km2: 29059 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: 360,
+    margin: { top: 16, right: 24, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'band', text: 'Year' },
+  yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+  legendEnabled: false
+};
+
+dbox
+  .chart(config)
+  .bindTo('#chart')
+  .data({ csv: 'data.csv' })
+  .layer(dbox.bars)
+  .x('year')
+  .y('km2')
+  .fill('year')
+  .colors(['#2a78d6'])
+  .end()
+  .draw();
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: guide-dark/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark page: dbox example</title>
+<style>body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#1a1a19;color:#f0efec}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: INPE PRODES, Legal Amazon.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+
+## What follows the page
+
+dbox draws its text, axes and grid from the page's text colour (`currentColor`), mixed down for the lesser levels (see [Theming](./theming.mdx)). On this page that text colour is `#f0efec`, and the computed colours in the example are:
+
+| Part | Colour on the dark page |
+|---|---|
+| Tick labels | `#f0efec` at 64% |
+| Axis titles | `#f0efec` at 72% |
+| Axis line | `#f0efec` at 30% |
+| Surface | the body's `rgb(26, 26, 25)`, read from the page |
+
+The tick labels, laid over the body background, have a contrast ratio of about 6.9 to 1, above the 4.5 to 1 that WCAG asks of normal text. The site's test computes this for every tick label in the example and fails under 4.5. The bars keep the colours you give `colors(...)`: those don't change with the page, so check your series colours against the dark background.
+
+## What does not follow: the tooltip
+
+The tooltip's colours are `Canvas` and `CanvasText`, the browser's page colours, not the body's. A page that doesn't declare a `color-scheme` is light to the browser however dark its `body` is, so in the example the tooltip is a white card with black text. Two fixes, either of which is enough:
+
+```css
+/* 1. Tell the browser the page is dark; Canvas and CanvasText follow. */
+:root { color-scheme: dark; }
+
+/* 2. Or set the tooltip's three variables on :root. */
+:root {
+  --dbox-tooltip-bg: #2a2a28;
+  --dbox-tooltip-text: #f0efec;
+  --dbox-tooltip-border: #4a4a47;
+}
+```
+
+With fix 1 added to this same page, the tooltip measured `rgb(18, 18, 18)` with white text. The variables go on `:root` rather than `#chart` because the tooltip is added to `body`; the [theming guide](./theming.mdx) says why.
+
+## A page that switches between light and dark
+
+Declare `color-scheme: light dark` on `:root` and let your stylesheet choose the colours: the chart's text and axes follow the text colour, and the tooltip follows the active scheme. Series colours stay fixed. The surface colour is read when a chart draws, so draw again after a switch, or set `--dbox-surface` for each scheme.
+
+## Known limits
+
+- The tooltip follows `color-scheme`, not the body colours. A dark page with no `color-scheme` shows a white tooltip.
+- Series colours do not adapt to the page. A chart of six categories needs its six colours checked on the dark background.
+- The expected image of this example is recorded with no tooltip showing.

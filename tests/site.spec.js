@@ -4,11 +4,14 @@ const path = require('path');
 const { routeCdn } = require('./cdn');
 const { EXAMPLES } = require('./examples.table');
 
+// The pages that show examples: every chart page and every guide.
 function chartPages() {
-  const dir = path.join(__dirname, '..', 'docs', 'charts');
-  return fs.readdirSync(dir)
-    .filter((f) => /\.mdx?$/.test(f))
-    .map((f) => '/docs/charts/' + f.replace(/\.mdx?$/, ''));
+  return ['charts', 'guides'].flatMap((section) => {
+    const dir = path.join(__dirname, '..', 'docs', section);
+    return fs.readdirSync(dir)
+      .filter((f) => /\.mdx?$/.test(f))
+      .map((f) => `/docs/${section}/` + f.replace(/\.mdx?$/, ''));
+  });
 }
 
 test('the home page is the dbox introduction', async ({ page }) => {

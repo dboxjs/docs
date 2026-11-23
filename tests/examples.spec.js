@@ -59,3 +59,114 @@ for (const example of EXAMPLES) {
     await expect(page.locator('body')).toHaveScreenshot([name, 'expected.png'], { maxDiffPixelRatio: 0.01 });
   });
 }
+
+// Reads a computed colour (rgb(), rgba() or color(srgb …), as Chrome reports
+// colour-mix results) as [r, g, b, a] with r, g, b in 0-255.
+function parseColour(text) {
+  const nums = text.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number);
+  if (text.startsWith('color(srgb')) return [nums[0] * 255, nums[1] * 255, nums[2] * 255, nums.length > 3 ? nums[3] : 1];
+  return [nums[0], nums[1], nums[2], nums.length > 3 ? nums[3] : 1];
+}
+
+test('guide-theming uses the variables', async ({ page }) => {
+  const row = EXAMPLES.find((e) => e.name === 'guide-theming');
+  await open(page, row);
+  // Each variable the example sets on #chart, as the rgb() string a computed stroke or fill would show,
+  // and the elements of #chart that paint with it. A variable dbox never reads would match nothing.
+  const used = await page.evaluate(() => {
+    const chart = document.getElementById('chart');
+    const probe = document.createElement('span');
+    document.body.appendChild(probe);
+    const rgb = (value) => {
+      probe.style.color = value.trim();
+      return getComputedStyle(probe).color;
+    };
+    const painted = new Map();
+    for (const el of chart.querySelectorAll('*')) {
+      const cs = getComputedStyle(el);
+      for (const colour of [cs.stroke, cs.fill, cs.color]) painted.set(colour, (painted.get(colour) || 0) + 1);
+    }
+    const out = {};
+    for (const name of ['--dbox-axis', '--dbox-grid', '--dbox-text', '--dbox-text-secondary', '--dbox-text-muted', '--dbox-surface']) {
+      const value = getComputedStyle(chart).getPropertyValue(name);
+      out[name] = { value: value.trim(), elements: value.trim() ? painted.get(rgb(value)) || 0 : -1 };
+    }
+    return out;
+  });
+  for (const [name, { value, elements }] of Object.entries(used)) {
+    expect(value, `${name} is set on #chart`).not.toBe('');
+    expect(elements, `${name} (${value}) matches the stroke or fill of an element in #chart`).toBeGreaterThan(0);
+  }
+
+  // The tooltip is a child of body, outside #chart, so its three variables are set on :root.
+  await page.locator('#chart g.division rect').first().hover();
+  await page.waitForTimeout(400);
+  const tip = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const probe = document.createElement('span');
+    document.body.appendChild(probe);
+    const rgb = (name) => {
+      probe.style.color = root.getPropertyValue(name).trim();
+      return getComputedStyle(probe).color;
+    };
+    const shown = Array.from(document.querySelectorAll('.d3-tip')).filter((t) => getComputedStyle(t).opacity === '1').pop();
+    const cs = shown && getComputedStyle(shown);
+    return {
+      shown: !!shown,
+      want: { bg: rgb('--dbox-tooltip-bg'), text: rgb('--dbox-tooltip-text'), border: rgb('--dbox-tooltip-border') },
+      got: cs && { bg: cs.backgroundColor, text: cs.color, border: cs.borderTopColor },
+    };
+  });
+  expect(tip.shown, 'hovering a segment shows a tooltip').toBe(true);
+  expect(tip.got, 'the tooltip follows --dbox-tooltip-bg, -text and -border').toEqual(tip.want);
+});
+
+test('guide-dark has readable text', async ({ page }) => {
+  await open(page, EXAMPLES.find((e) => e.name === 'guide-dark'));
+  const { bg, ticks, text } = await page.evaluate(() => {
+    const read = (el, prop) => getComputedStyle(el)[prop];
+    return {
+      bg: read(document.body, 'backgroundColor'),
+      text: read(document.body, 'color'),
+      ticks: Array.from(document.querySelectorAll('#chart .axis .tick text')).map((t) => read(t, 'fill')),
+    };
+  });
+  // The page is dark: this example's whole point.
+  const back = parseColour(bg);
+  expect(back[0] + back[1] + back[2], `body background ${bg} is dark`).toBeLessThan(150);
+  expect(ticks.length, 'the axes draw tick labels').toBeGreaterThan(10);
+  const lum = ([r, g, b]) => {
+    const f = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const ratios = ticks.map((t) => {
+    const [r, g, b, a] = parseColour(t);
+    // dbox's tick colour is the page text at partial alpha: lay it over the page.
+    const over = [r, g, b].map((c, i) => c * a + back[i] * (1 - a));
+    const [hi, lo] = [lum(over), lum(back)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  });
+  expect(Math.min(...ratios), `tick text ${ticks[0]} on ${bg} (page text ${text})`).toBeGreaterThanOrEqual(4.5);
+});
+
+test('on a phone the legend sits under the plot', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'a phone-width check');
+  const row = EXAMPLES.find((e) => e.name === 'stacked');
+  await open(page, row);
+  const m = await page.evaluate(() => {
+    const top = (sel) => Math.min(...Array.from(document.querySelectorAll(sel)).map((e) => e.getBoundingClientRect().top));
+    const bottom = (sel) => Math.max(...Array.from(document.querySelectorAll(sel)).map((e) => e.getBoundingClientRect().bottom));
+    return {
+      width: document.getElementById('chart').clientWidth,
+      legendTop: top('#chart g.legendBox'),
+      barsBottom: bottom('#chart g.division rect'),
+      axisBottom: bottom('#chart g.x.axis'),
+      svgHeight: document.querySelector('#chart svg').getBoundingClientRect().height,
+    };
+  });
+  expect(m.width, 'the iframe is phone width').toBeLessThan(400);
+  expect(m.legendTop, 'legend top is below the bars').toBeGreaterThan(m.barsBottom);
+  expect(m.legendTop, 'legend top is below the x axis, labels included').toBeGreaterThanOrEqual(m.axisBottom);
+  // The known limit the narrow-screens guide states: the svg grows past size.height (320 on a phone).
+  expect(m.svgHeight, 'the svg is taller than the 320 px the example asks for').toBeGreaterThan(320);
+});
