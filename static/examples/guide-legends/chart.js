@@ -10,12 +10,14 @@
 
 var width = Math.max(300, document.getElementById('chart').clientWidth);
 
-// The series, in the order of the legend. Each keeps its colour whether or not it is shown.
+// The series, in the order of the legend, and one colour each. All five colours
+// are passed even though White is not drawn: the legend names set the colour
+// scale, so each series keeps its own colour.
 var RACES = ['White', 'Pardo', 'Black', 'Asian', 'Indigenous'];
 var COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
 
-// Which series are drawn. The legend shows this; dbox does not change it.
-var shown = { White: true, Pardo: true, Black: true, Asian: true, Indigenous: true };
+// The series that are drawn: every one but White, which the legend shows unticked.
+var DRAWN = RACES.filter(function (name) { return name !== 'White'; });
 
 /** @type {dbox.ChartConfig} */
 var config = {
@@ -30,43 +32,30 @@ var config = {
   xAxis: { enabled: true, scale: 'band', text: 'Region' },
   yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'People (millions)' },
   legendEnabled: true,
-  legendTitle: 'Colour or race'
+  // A checkbox legend draws no rows without a title.
+  legendTitle: 'Colour or race',
+  // dbox reads events.onClickLegend on every legend click and throws if there is
+  // no events object. Nothing in the types handles the click, so this stays empty.
+  events: {}
 };
-
-/** @type {Row[]} */
-var rows = [];
-
-function draw() {
-  var names = RACES.filter(function (name) { return shown[name]; });
-  var chart = dbox.chart(config).bindTo('#chart').data({ raw: rows });
-
-  chart
-    .legend(RACES.map(function (name) { return { name: name, active: shown[name] }; }))
-    .legendType('checkbox')
-    .layer(dbox.bars)
-    .stackBy(names)
-    .x('area')
-    .fill('area')
-    // The colours of the shown series only, in the same order, so each keeps its own.
-    .colors(names.map(function (name) { return COLORS[RACES.indexOf(name)]; }))
-    .end()
-    .draw();
-
-  // dbox draws the boxes and their ticks but does not filter: a click changes
-  // nothing on its own. Listen to the rows, flip the series, draw again.
-  d3.selectAll('#chart .legend-checkbox').on('click', function (d) {
-    var name = /** @type {{ name: string }} */ (d).name;
-    // Keep one series: a stack of none has nothing to draw.
-    if (shown[name] && names.length === 1) return;
-    shown[name] = !shown[name];
-    chart.destroy();
-    draw();
-  });
-}
 
 d3.json('data.json', function (error, json) {
   if (error) throw error;
   // d3.json hands back untyped JSON; the rows are what data.json holds.
-  rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
-  draw();
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    // White is listed and unticked; it is left out of stackBy, so it draws nothing.
+    .legend(RACES.map(function (name) { return { name: name, active: name !== 'White' }; }))
+    .legendType('checkbox')
+    .layer(dbox.bars)
+    .stackBy(DRAWN)
+    .x('area')
+    .fill('area')
+    .colors(COLORS)
+    .end()
+    .draw();
 });

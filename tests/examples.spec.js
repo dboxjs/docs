@@ -171,35 +171,44 @@ test('on a phone the legend sits under the plot', async ({ page }, testInfo) => 
   expect(m.svgHeight, 'the svg is taller than the 320 px the example asks for').toBeGreaterThan(320);
 });
 
-test('guide-legends: unticking a legend entry hides its series', async ({ page }) => {
-  await open(page, EXAMPLES.find((e) => e.name === 'guide-legends'));
-  // White is the first series and the first colour: blue. Count its segments by fill.
-  const blue = (p) => p.locator('#chart g.division rect').evaluateAll((els) => els.filter((el) => getComputedStyle(el).fill === 'rgb(42, 120, 214)').length);
-  expect(await blue(page), 'White has a segment in each of 5 regions').toBe(5);
-  expect(await page.locator('#chart .legend-checkbox').count(), 'a checkbox row per series').toBe(5);
+test('guide-legends: a static checkbox legend, White unticked and not drawn, every series in its own colour', async ({ page }) => {
+  const errors = await open(page, EXAMPLES.find((e) => e.name === 'guide-legends'));
+  expect(errors).toEqual([]);
+  const rows = await page.locator('#chart .legend-checkbox').evaluateAll((els) => els.map((el) => el.textContent.trim()));
+  expect(rows, 'a checkbox row per series').toEqual(['White', 'Pardo', 'Black', 'Asian', 'Indigenous']);
 
-  await page.locator('#chart .legend-checkbox').first().click();
-  await page.waitForTimeout(700);
-  expect(await blue(page), 'White has no segments once unticked').toBe(0);
-  expect(await page.locator('#chart g.division rect').count(), 'the other four series stay').toBe(20);
-  expect(await page.locator('#chart .legend-checkbox').count(), 'the legend still lists all five').toBe(5);
+  // Each series keeps its own colour: the four drawn ones show 5 segments each, White none.
+  const fills = await page.locator('#chart g.division rect').evaluateAll((els) => els.map((el) => getComputedStyle(el).fill));
+  const count = (rgb) => fills.filter((f) => f === rgb).length;
+  expect(count('rgb(42, 120, 214)'), 'White (blue) draws no marks').toBe(0);
+  expect(count('rgb(235, 104, 52)'), 'Pardo is orange').toBe(5);
+  expect(count('rgb(27, 175, 122)'), 'Black is green').toBe(5);
+  expect(count('rgb(237, 161, 0)'), 'Asian is amber').toBe(5);
+  expect(count('rgb(232, 123, 164)'), 'Indigenous is pink').toBe(5);
+  expect(fills.length, 'four series in five regions').toBe(20);
 
-  // Ticking it again brings the series back.
+  // White is unticked: its tick is hidden, the others show theirs.
+  const ticks = await page.locator('#chart .legend-checkbox path.mark').evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+  expect(ticks).toEqual(['0', '1', '1', '1', '1']);
+
+  // A click is safe: nothing happens, and nothing throws.
+  const thrown = [];
+  page.on('pageerror', (err) => thrown.push(err.message));
   await page.locator('#chart .legend-checkbox').first().click();
-  await page.waitForTimeout(700);
-  expect(await blue(page), 'White is back once ticked').toBe(5);
+  await expect.poll(() => page.locator('#chart g.division rect').count(), 'a click changes nothing').toBe(20);
+  expect(thrown, 'a click raises no page error').toEqual([]);
 });
 
 test('guide-tooltips: hovering shows the default tooltip with the hovered values', async ({ page }) => {
   await open(page, EXAMPLES.find((e) => e.name === 'guide-tooltips'));
   // 1995 is the 8th column: 29,059 km2 (data.csv).
   await page.locator('#chart rect.bar').nth(7).hover();
-  await page.waitForTimeout(400);
-  const tip = await page.evaluate(() => {
+  const read = () => page.evaluate(() => {
     const shown = Array.from(document.querySelectorAll('.d3-tip')).filter((t) => getComputedStyle(t).opacity === '1').pop();
-    return shown && shown.textContent;
+    return shown ? shown.textContent : '';
   });
-  expect(tip, 'a tooltip is shown').toBeTruthy();
+  await expect.poll(read, 'a tooltip is shown').toContain('1995');
+  const tip = await read();
   expect(tip).toContain('1995');
   expect(tip).toContain('29,059');
 });
@@ -209,11 +218,10 @@ test('guide-redrawing: redrawing leaves one chart', async ({ page }) => {
   const years = () => page.locator('#chart svg .x.axis .tick text').allTextContents();
   const first = await years();
   await page.locator('#next').click();
-  await page.waitForTimeout(500);
+  await expect.poll(years, 'the second period draws').not.toEqual(first);
+  const second = await years();
   await page.locator('#next').click();
-  await page.waitForTimeout(500);
+  await expect.poll(years, 'the third period draws').not.toEqual(second);
   expect(await page.locator('#chart svg').count(), 'one svg after two redraws').toBe(1);
-  const last = await years();
-  expect(last, 'the data changed').not.toEqual(first);
-  expect(last, 'the third period, 2014 to 2024').toContain('2024');
+  expect(await years(), 'the third period, 2014 to 2024').toContain('2024');
 });

@@ -5,7 +5,7 @@ description: A legend that names the colours, and the checkbox legend that lets 
 
 import Example from '@site/src/components/Example';
 
-By default a dbox legend is a key: it names each colour and does nothing else. `legendType('checkbox')` turns it into a list of tick boxes. dbox draws the boxes and shows their state; **it does not hide anything when one is clicked.** Hiding a series is your code: listen to the click, change which series you pass, and draw again. The example below does that on the [stacked](../charts/stacked.mdx) chart. Untick White, then tick it again.
+By default a dbox legend is a key: it names each colour and does nothing else. `legendType('checkbox')` draws it as a list of tick boxes instead. **In dbox 0.2.2 that list is for show: nothing the types declare lets a click hide a series.** The example below is the [stacked](../charts/stacked.mdx) chart with a checkbox legend in which White is shown unticked and is left out of the stack, so the reader sees the state a toggle would produce. Click a row: nothing happens.
 
 <Example name="guide-legends" height={480} />
 
@@ -23,12 +23,14 @@ By default a dbox legend is a key: it names each colour and does nothing else. `
 
 var width = Math.max(300, document.getElementById('chart').clientWidth);
 
-// The series, in the order of the legend. Each keeps its colour whether or not it is shown.
+// The series, in the order of the legend, and one colour each. All five colours
+// are passed even though White is not drawn: the legend names set the colour
+// scale, so each series keeps its own colour.
 var RACES = ['White', 'Pardo', 'Black', 'Asian', 'Indigenous'];
 var COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
 
-// Which series are drawn. The legend shows this; dbox does not change it.
-var shown = { White: true, Pardo: true, Black: true, Asian: true, Indigenous: true };
+// The series that are drawn: every one but White, which the legend shows unticked.
+var DRAWN = RACES.filter(function (name) { return name !== 'White'; });
 
 /** @type {dbox.ChartConfig} */
 var config = {
@@ -43,45 +45,32 @@ var config = {
   xAxis: { enabled: true, scale: 'band', text: 'Region' },
   yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'People (millions)' },
   legendEnabled: true,
-  legendTitle: 'Colour or race'
+  // A checkbox legend draws no rows without a title.
+  legendTitle: 'Colour or race',
+  // dbox reads events.onClickLegend on every legend click and throws if there is
+  // no events object. Nothing in the types handles the click, so this stays empty.
+  events: {}
 };
-
-/** @type {Row[]} */
-var rows = [];
-
-function draw() {
-  var names = RACES.filter(function (name) { return shown[name]; });
-  var chart = dbox.chart(config).bindTo('#chart').data({ raw: rows });
-
-  chart
-    .legend(RACES.map(function (name) { return { name: name, active: shown[name] }; }))
-    .legendType('checkbox')
-    .layer(dbox.bars)
-    .stackBy(names)
-    .x('area')
-    .fill('area')
-    // The colours of the shown series only, in the same order, so each keeps its own.
-    .colors(names.map(function (name) { return COLORS[RACES.indexOf(name)]; }))
-    .end()
-    .draw();
-
-  // dbox draws the boxes and their ticks but does not filter: a click changes
-  // nothing on its own. Listen to the rows, flip the series, draw again.
-  d3.selectAll('#chart .legend-checkbox').on('click', function (d) {
-    var name = /** @type {{ name: string }} */ (d).name;
-    // Keep one series: a stack of none has nothing to draw.
-    if (shown[name] && names.length === 1) return;
-    shown[name] = !shown[name];
-    chart.destroy();
-    draw();
-  });
-}
 
 d3.json('data.json', function (error, json) {
   if (error) throw error;
   // d3.json hands back untyped JSON; the rows are what data.json holds.
-  rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
-  draw();
+  var rows = /** @type {Row[]} */ (/** @type {unknown} */ (json));
+
+  dbox
+    .chart(config)
+    .bindTo('#chart')
+    .data({ raw: rows })
+    // White is listed and unticked; it is left out of stackBy, so it draws nothing.
+    .legend(RACES.map(function (name) { return { name: name, active: name !== 'White' }; }))
+    .legendType('checkbox')
+    .layer(dbox.bars)
+    .stackBy(DRAWN)
+    .x('area')
+    .fill('area')
+    .colors(COLORS)
+    .end()
+    .draw();
 });
 ```
 {/* /example */}
@@ -122,47 +111,46 @@ Set `legendEnabled: true` and, optionally, `legendTitle` in the config, and pass
 
 ## The checkbox legend
 
-Add `legendType('checkbox')` after `legend(items)`:
+Add `legendType('checkbox')` after `legend(items)`, set `legendTitle` in the config, and keep an `events` object:
 
 ```js
+var config = {
+  // …
+  legendEnabled: true,
+  legendTitle: 'Colour or race',
+  events: {}
+};
+
 chart
-  .legend(RACES.map(function (name) { return { name: name, active: shown[name] }; }))
+  .legend(RACES.map(function (name) { return { name: name, active: name !== 'White' }; }))
   .legendType('checkbox')
+  // White is listed but left out of the stack, so it draws nothing.
+  .layer(dbox.bars)
+  .stackBy(['Pardo', 'Black', 'Asian', 'Indigenous'])
+  .colors(COLORS)
 ```
 
 What dbox does:
 
-- It draws one row per entry, a box in the series colour with a tick when `active` is true, and the name.
-- The colour of each box comes from the order of the entries and the layer's `colors`, so keep the two in step.
+- It draws one row per entry: a box in the series colour with a tick when `active` is true, and the name. An entry with `active: false` shows its coloured box without the tick.
+- **It needs `legendTitle`.** Without one, the checkbox legend draws no rows at all.
 - A checkbox legend is drawn even for a single entry, unlike the plain key.
-- A name too long for the margin is cut, and a tooltip shows the whole name on hover.
+- **Colour follows the name.** The legend's names set the colour scale, in order, so pass all five colours even though White isn't drawn. The example does, and the test checks each series' colour: Pardo orange, Black green, Asian amber, Indigenous pink. Pass four colours for four drawn series and the range shifts onto the wrong names.
+- A name too wide for the margin loses words from its end and gains an ellipsis, and hovering shows the whole name. A single long word is kept whole, never cut.
 
-What dbox does not do: change `active` when you click, redraw, or remove the series. Clicking a row runs an `events.onClickLegend` function if the config has one, and that option is in the code but not in the 0.2.2 types, so the example doesn't use it. It listens to the rows itself instead:
+What a click does: dbox reads `events.onClickLegend` on every click on a row. **Without an `events` object in the config the click throws** `Cannot read properties of undefined (reading 'onClickLegend')`; with one, as in the example, the click does nothing. A function there is how a page would toggle a series, but `onClickLegend` is in the code and not in the 0.2.2 types, so this site doesn't use it. `active` is never changed by dbox, and the box stays as drawn.
 
-```js
-d3.selectAll('#chart .legend-checkbox').on('click', function (d) {
-  shown[d.name] = !shown[d.name];
-  chart.destroy();
-  draw();
-});
-```
-
-`draw()` builds the chart again from the entries that are on. Two details keep it honest:
-
-- **Colour follows the series.** The example passes `colors` for the shown series only, picked by each series' place in the full list, so Pardo stays orange when White is off. The legend keeps all five entries and shows the unticked one without its tick.
-- **One series always stays.** A stack of none has nothing to draw, so the last tick can't be removed.
-
-The listener is attached after every draw, because drawing makes new rows. See [Redrawing](./redrawing.mdx) for what `destroy()` does.
+The example's unticked White is therefore a fixed picture: which series are drawn and which boxes are ticked are two lists you write, and nothing keeps them in step.
 
 ## On a phone
 
-The example is 360 px tall and keeps a 170 px right margin on every screen. At 390 px, where the frame is about 358 px wide, the plot is about 130 px across: five thin columns with no values on them, and the legend beside it with all five names whole. Nothing is clipped or scrolls.
+The example is 360 px tall and keeps a 170 px right margin on every screen. At 390 px, where the frame is about 358 px wide, the plot is about 100 px across and each column about 13 px wide, with no values on them. The legend sits beside it with all five names whole. Nothing is clipped or scrolls.
 
 A plain legend moves under the chart when the margin is too narrow for it; a checkbox legend does not. It stays at the right edge, so the right margin has to hold it at every width, or it is clipped. Size the margin for the longest name (`Indigenous` here) and the boxes, and accept a narrower plot. dbox also puts a transparent click area, 160 px wide, behind the rows, starting 10 px inside the margin. It is invisible, but with a margin under 170 px it sticks out past the chart's edge, and the site's clipping test fails on it, so the example uses 170.
 
 ## Known limits
 
-- Clicking a checkbox changes nothing by itself. You write the filtering, as above, and the example relies on the row class `legend-checkbox`, which is dbox's own markup, not an option.
-- The checkbox legend never moves under the chart. On a phone it takes its 170 px from the plot, which leaves about 130 px for it.
-- A long list scrolls inside the legend instead of growing the chart, and the example does not try that: it has five entries.
-- Redrawing on each click rebuilds the whole chart, so a hovered tooltip or transition in progress is lost.
+- **No toggling yet.** A click on a row does nothing in the types dbox 0.2.2 declares; `events.onClickLegend` exists in the code and is not typed. Keep an `events` object in the config or the click throws.
+- **`legendTitle` is needed.** A checkbox legend without it draws no rows.
+- The checkbox legend never moves under the chart. On a phone it takes its 170 px from the plot, which leaves about 100 px for it.
+- A long list scrolls inside the legend instead of growing the chart. The example has five entries and does not try it.

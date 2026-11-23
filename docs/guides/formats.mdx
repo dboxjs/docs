@@ -81,7 +81,7 @@ dbox
 ## Numbers
 
 - **The y axis** uses the default of d3's linear scale: whole numbers with a comma between thousands, `30,000`, `2,000`. In the example every tick is a whole number, so nothing else shows.
-- **The tooltip** uses dbox's own formatter. Numbers printed on marks go through a variant of it that shortens large values: in the expected image of the columns example, the 21,050 km² of 1988 is printed `21.1` and 7,000 is printed `7`, in thousands, with nothing on the chart saying so. Say the unit in your axis title or your caption. Labels print only where they fit, so a run on another machine can show fewer of them than the expected image, which was recorded in Linux. In the code, `utils.format` in core's `lib/helper.js`, it does this:
+- **The tooltip** uses dbox's own formatter. Numbers printed on marks go through a variant of it that shortens large values: in the expected image of the columns example, the 21,050 km² of 1988 is printed `21.1` and 7,000 is printed `7`, in thousands, with nothing on the chart saying so. Say the unit in your axis title or your caption. Labels print all or none: dbox hides every one when the widest is wider than a column, so a run on another machine, with other fonts, can show none where the expected image, recorded in Linux, shows them all. In the code, `utils.format` in core's `lib/helper.js`, it does this:
   - a whole number gets thousands separators and no decimals: `29059` reads `29,059`;
   - a number above 1 that has decimals gets one decimal place: `14.62` reads `14.6`;
   - a number below 1 gets as many decimals as it takes to reach its first non-zero digit: `0.05` reads `0.05`;

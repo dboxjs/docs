@@ -123,9 +123,9 @@ Each draw starts from `dbox.chart(config)`, a new chart object. Nothing is updat
 
 ## What `destroy()` does
 
-`chart.destroy()` empties the element the chart was bound to. That is all it does: it removes the SVG and the legend from `#chart`. It does not remove the tooltip elements d3-tip added to `body`: in a test, each draw left two more `.d3-tip` elements on the page, one for the chart and one for its legend.
+`chart.destroy()` empties the element the chart was bound to. That is all it does: it removes the SVG and the legend from `#chart`. It does not remove the tooltip elements d3-tip added to `body`: in a test, each draw left two more `.d3-tip` elements on the page: the bars' hover tooltip and the axes' title tooltip.
 
-You do not need it before drawing again. A new draw clears the element itself, and core's test shows the same one svg either way. The example calls it for clarity. It is useful when the chart should go away and no new one replaces it, such as closing a panel, and when a legend click draws again, as in [Legends](./legends.mdx).
+You do not need it before drawing again. A new draw clears the element itself, and core's test shows the same one svg either way. The example calls it for clarity. It is useful when the chart should go away and no new one replaces it, such as closing a panel.
 
 ## Redrawing for width
 
