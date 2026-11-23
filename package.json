@@ -6,6 +6,7 @@
   "scripts": {
     "start": "docusaurus start",
     "build": "docusaurus build",
+    "postbuild": "node scripts/llms-twins.js",
     "serve": "node scripts/serve-build.mjs",
     "test": "playwright test --workers=2",
     "fetch-dbox": "node scripts/fetch-dbox.mjs",

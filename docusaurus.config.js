@@ -2,30 +2,48 @@ const fs = require('fs');
 const path = require('path');
 const { themes } = require('prism-react-renderer');
 
-// The text at the top of llms.txt, built here from the repo's own files so
-// nothing is pasted: the rules from the rules page, and the script and
-// stylesheet tags (pinned URLs) from the columns example and the map example.
-// The rules keep every line; the evidence comments are dropped, because they
-// cite core's repo files, which a reader of llms.txt cannot open.
+const SITE_URL = 'https://dboxjs.github.io';
+const BASE_URL = '/docs/';
+
+// Reads a repo file and returns the first match of a pattern, or throws an error
+// that names the file and what is missing (not "Cannot read properties of null").
+function take(file, pattern, what) {
+  const text = fs.readFileSync(path.join(__dirname, file), 'utf8');
+  const m = text.match(pattern);
+  if (!m) throw new Error(`llms.txt root content: ${file} has no ${what}`);
+  return m;
+}
+
+// The text at the top of llms.txt and llms-full.txt, built here from the repo's
+// own files so nothing is pasted: the chain from the introduction, the rules from
+// the rules page, the script tags from the columns example and the stylesheet from
+// the map example. The rules keep every line; the evidence comments are dropped,
+// because they cite core's repo files, which a reader of llms.txt cannot open.
 function llmsRootContent() {
-  const read = (...p) => fs.readFileSync(path.join(__dirname, ...p), 'utf8');
-  const rules = read('docs', 'rules-for-code.md')
-    .match(/<!-- rules:start -->([\s\S]*?)<!-- rules:end -->/)[1]
+  const chain = take('docs/intro.md', /```js\n([\s\S]*?)```/, 'js code block (the chain)')[1];
+  const rules = take('docs/rules-for-code.md', /<!-- rules:start -->([\s\S]*?)<!-- rules:end -->/, 'rules:start and rules:end markers')[1]
     .replace(/\n[ \t]*<!-- evidence:[\s\S]*?-->/g, '')
     .trim();
-  const scripts = [...read('static', 'examples', 'columns', 'index.html').matchAll(/<script src="https:[^"]+"><\/script>/g)]
-    .map((m) => m[0]);
-  const css = read('static', 'examples', 'map', 'index.html').match(/<link rel="stylesheet" href="https:[^"]*leaflet\.css">/)[0];
+  const html = fs.readFileSync(path.join(__dirname, 'static/examples/columns/index.html'), 'utf8');
+  const scripts = html.match(/<script src="https:[^"]+"><\/script>/g) || [];
+  if (scripts.length !== 6) throw new Error(`llms.txt root content: static/examples/columns/index.html has ${scripts.length} pinned script tags, not 6`);
+  const css = take('static/examples/map/index.html', /<link rel="stylesheet" href="https:[^"]*leaflet\.css">/, 'leaflet.css link')[0];
   return [
     'dbox is a chart library on d3 v4: you describe a chart in a few chained calls and it draws SVG into an element.',
     '',
     '## Load order',
     '',
-    'Load these in this order, before your chart code. Leaflet\'s stylesheet is needed only for the map.',
+    'Put these tags at the end of `<body>`, in this order, before your chart code. The stylesheet goes in `<head>` and is needed only for the map.',
     '',
     '```html',
     css,
     ...scripts,
+    '```',
+    '',
+    '## The chain',
+    '',
+    '```js',
+    chain.trimEnd(),
     '```',
     '',
     '## Rules',
@@ -34,7 +52,7 @@ function llmsRootContent() {
     '',
     '## Where to look',
     '',
-    'Each link below is a page as plain markdown. Start with Getting started for a working chart, then the page for the chart you need. The Reference pages list every method and option dbox declares.',
+    `Start with [Getting started](${SITE_URL}${BASE_URL}getting-started.md) for a working chart, then the page for the chart you need. The Reference pages are \`index.d.ts\` as pages: every method and option dbox declares, and no others.`,
   ].join('\n');
 }
 
@@ -43,8 +61,8 @@ const config = {
   title: 'dbox',
   tagline: 'Charts on d3 v4',
   favicon: 'img/logo.png',
-  url: 'https://dboxjs.github.io',
-  baseUrl: '/docs/',
+  url: SITE_URL,
+  baseUrl: BASE_URL,
   organizationName: 'dboxjs',
   projectName: 'docs',
   trailingSlash: false,
@@ -74,10 +92,16 @@ const config = {
       'docusaurus-plugin-llms',
       {
         title: 'dbox',
-        description: 'dbox is a chart library on d3 v4. These are its docs as plain text: the rules for writing dbox code, then a link to every page.',
+        // Replaced per file by scripts/llms-twins.js, which npm run build runs afterwards.
+        description: 'dbox is a chart library on d3 v4.',
         generateMarkdownFiles: true,
         excludeImports: true,
+        // The Example tag stays in the output, so the post-build step can turn it into a link.
+        preserveComponents: ['Example'],
+        // Intro, getting started, rules, charts, guides, reference.
+        includeOrder: ['intro.md', 'getting-started.mdx', 'rules-for-code.md', 'charts/**', 'guides/**', 'reference/**'],
         rootContent: llmsRootContent(),
+        fullRootContent: llmsRootContent(),
       },
     ],
   ],

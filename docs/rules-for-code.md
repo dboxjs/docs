@@ -5,9 +5,9 @@ description: The eight rules a person or a coding agent follows to write dbox 0.
 
 # Rules for code
 
-These eight rules are the short list of what goes wrong when dbox code is written from memory or from older examples. Read them before you copy a snippet, and follow them if you are a coding agent writing dbox code.
+These eight rules are the short list of what goes wrong when dbox code is written from memory or from older examples. They are for dbox 0.2.2: rule 3 needs 0.2.1 or later, and fails on 0.2.0. Read them before you copy a snippet, and follow them if you are a coding agent writing dbox code.
 
-The same rules sit in `AGENTS.md` in this repository and in `llms.txt`, the file a coding agent reads first.
+The same rules sit in `AGENTS.md` in the dboxjs/docs repository, which holds this site, and at the top of `llms.txt`, the file a coding agent reads first.
 
 <!-- rules:start -->
 - Load d3 4, lodash, topojson, d3-tip and Leaflet, in that order, before dbox.

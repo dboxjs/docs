@@ -13,10 +13,12 @@ This repo is the documentation site for dbox, a d3 v4 chart library. It is Docus
 
 1. Create `static/examples/<name>/` with `index.html` (copy the script tags from an existing example) and `chart.js`.
 2. Add a row for it to `tests/examples.table.js`.
-3. Show it on a page with `<Example name="<name>" />`, then run `npm run sync-examples` to fill its code blocks, and `npm run check:examples` to verify.
-4. Record `expected.png` on Linux, from the repo root, with Docker (mount your dbox checkout if the pin is a path):
-   `docker run --rm --ipc=host -v "$PWD":/work -v dbox-docs-nm:/work/node_modules -v /path/to/core:/wt-0.2.2/core:ro -w /work mcr.microsoft.com/playwright:v1.63.0-noble bash -c 'npm ci && npm run build && npx playwright test tests/examples.spec.js --project=desktop --update-snapshots --workers=2'`
-   The `-v /path/to/core` mount is needed only while `dbox.pin.json` is a `path` pin: `/wt-0.2.2/core` is where `../../wt-0.2.2/core` resolves from `/work`, so mount your dbox checkout there (drop it for an npm or gh pin). Then run `npm run build` on the host again.
+3. On a page, add `<Example name="<name>" />` and two marker lines, `{/* example: <name>/chart.js */}` and `{/* example: <name>/index.html */}`, each closed by `{/* /example */}`. `npm run sync-examples` fills the blocks; `npm run check:examples` verifies.
+4. Record `expected.png` on Linux, from the repo root, with Docker:
+   `docker run --rm --ipc=host -v "$PWD":/work -v dbox-docs-nm:/work/node_modules -v /path/to/core:/wt-0.2.2/core:ro -w /work mcr.microsoft.com/playwright:v1.63.0-noble bash -c 'npm ci && npm run build && npx playwright test tests/examples.spec.js --project=desktop --update-snapshots=missing --workers=2'`
+   `--update-snapshots=missing` writes only the new image; plain `--update-snapshots` rewrites them all.
+   The `-v /path/to/core` mount is needed only while `dbox.pin.json` is a `path` pin: it must be a dbox checkout at 0.2.2 (it has `index.d.ts`), mounted where `../../wt-0.2.2/core` resolves from `/work`. Drop it for an npm or gh pin.
+   Then rebuild on the host. On a Linux host the container leaves `build/`, `docs/reference/`, `.reference/` and `vendor/` owned by root: run `sudo chown -R "$(id -u):$(id -g)" build docs/reference .reference vendor` first.
 
 ## Rules for dbox code
 
@@ -39,4 +41,4 @@ This repo is the documentation site for dbox, a d3 v4 chart library. It is Docus
   <!-- evidence: npm run typecheck -->
 <!-- rules:end -->
 
-`llms.txt` on the built site carries these rules and a link to every page.
+The build writes `build/llms.txt`, served at https://dboxjs.github.io/docs/llms.txt: the load order, these rules and a link to every page.
