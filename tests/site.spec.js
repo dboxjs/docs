@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 const { routeCdn } = require('./cdn');
+const { EXAMPLES } = require('./examples.table');
 
 function chartPages() {
   const dir = path.join(__dirname, '..', 'docs', 'charts');
@@ -62,6 +63,38 @@ test("every chart page shows its example's chart.js, exactly", async ({ page }) 
       const shown = await blocks.nth(i).locator('.token-line').evaluateAll((lines) => lines.map((l) => l.textContent).join('\n'));
       const file = fs.readFileSync(path.join(__dirname, '..', 'static', 'examples', name, 'chart.js'), 'utf8');
       expect(shown, `${url} shows static/examples/${name}/chart.js`).toBe(file.replace(/\n$/, ''));
+    }
+  }
+});
+
+test("every chart page's iframes are as tall as their example, with nothing to scroll", async ({ page }) => {
+  await routeCdn(page);
+  for (const url of chartPages()) {
+    await page.goto(url);
+    const iframes = page.locator('article iframe');
+    const count = await iframes.count();
+    expect(count, `${url} shows an example`).toBeGreaterThan(0);
+
+    for (let i = 0; i < count; i++) {
+      const frame = iframes.nth(i);
+      const name = (new URL(await frame.getAttribute('src'), 'http://x').pathname.match(/\/examples\/([^/]+)\/index\.html$/) || [])[1];
+      const row = EXAMPLES.find((e) => e.name === name);
+      expect(row, `${url}: ${name} has a row in tests/examples.table.js`).toBeTruthy();
+
+      // The height prop on the page is the row's height.
+      expect(await frame.evaluate((el) => el.getBoundingClientRect().height), `${url}: ${name} iframe height`).toBe(row.height);
+
+      // Once the chart has drawn, the framed document fits its iframe.
+      const doc = await (await frame.elementHandle()).contentFrame();
+      await doc
+        .waitForFunction(([selector, n]) => document.querySelectorAll('#chart ' + selector).length >= n, [row.marks, row.min], { timeout: 15000 })
+        .catch(() => {});
+      await page.waitForTimeout(700);
+      const { scrollHeight, clientHeight } = await doc.evaluate(() => ({
+        scrollHeight: document.documentElement.scrollHeight,
+        clientHeight: document.documentElement.clientHeight,
+      }));
+      expect(scrollHeight, `${url}: ${name} scrolls inside its iframe`).toBeLessThanOrEqual(clientHeight);
     }
   }
 });

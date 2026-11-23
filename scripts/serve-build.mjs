@@ -6,7 +6,7 @@
 // GitHub Pages serves a file at its own path, serves /x from x.html, and
 // redirects a folder without its trailing slash to the folder with it.
 //
-// Usage: node scripts/serve-build.mjs [--port 3210] [--host 127.0.0.1]
+// Usage: node scripts/serve-build.mjs [--port 3000] [--host 127.0.0.1]
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -15,7 +15,7 @@ import { root } from './pin.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-const port = Number(arg('--port', 3210));
+const port = Number(arg('--port', 3000));
 const host = arg('--host', '127.0.0.1');
 
 const { baseUrl } = createRequire(import.meta.url)(path.join(root, 'docusaurus.config.js'));

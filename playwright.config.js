@@ -3,11 +3,13 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: 'tests',
   // Each example's screenshot is its expected.png, which the doc page links.
-  snapshotPathTemplate: 'static/examples/{arg}{ext}',
-  // Serves build/ as GitHub Pages does; see scripts/serve-build.mjs for why
+  // Scoped to toHaveScreenshot, so no other snapshot is written into static/.
+  expect: { toHaveScreenshot: { pathTemplate: 'static/examples/{arg}{ext}' } },
+  // The same command people run (npm run serve), on the test port. It serves
+  // build/ as GitHub Pages does; see scripts/serve-build.mjs for why
   // docusaurus serve won't do.
   webServer: {
-    command: 'node scripts/serve-build.mjs --port 3210 --host 127.0.0.1',
+    command: 'npm run serve -- --port 3210 --host 127.0.0.1',
     url: 'http://127.0.0.1:3210/docs/',
     reuseExistingServer: false,
     timeout: 60000,

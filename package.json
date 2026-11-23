@@ -6,7 +6,7 @@
   "scripts": {
     "start": "docusaurus start",
     "build": "docusaurus build",
-    "serve": "docusaurus serve",
+    "serve": "node scripts/serve-build.mjs",
     "test": "playwright test --workers=2",
     "fetch-dbox": "node scripts/fetch-dbox.mjs",
     "prebuild": "npm run fetch-dbox",
