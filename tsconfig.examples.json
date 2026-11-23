@@ -6,7 +6,11 @@
     "target": "es2017",
     "lib": ["dom", "es2017"],
     "types": [],
-    "strict": false
+    "strict": false,
+    // Each chart.js runs alone on its own page, so each is checked in its own
+    // scope: two examples may both declare a Row typedef or a config variable.
+    "moduleDetection": "force",
+    "allowUmdGlobalAccess": true
   },
   "include": ["static/examples/**/chart.js", "types/*.d.ts", "types/misuse.js"]
 }

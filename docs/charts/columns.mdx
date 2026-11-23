@@ -1,0 +1,106 @@
+---
+title: Columns
+description: One series as vertical bars, one per category, on a band x axis. The example plots the forest cleared each year in Brazil's Legal Amazon, 1988 to 2025.
+---
+
+import Example from '@site/src/components/Example';
+
+<Example name="columns" height={460} />
+
+{/* example: columns/chart.js */}
+```js title="chart.js"
+// @ts-check
+/**
+ * One row of data.csv, as the bars layer draws it. The CSV is text; the layer
+ * turns its x and y columns into numbers, so the year arrives as a number.
+ * @typedef {{ year: number, km2: number }} Row
+ * @example
+ * { year: 1995, km2: 29059 }
+ */
+
+var width = Math.max(300, document.getElementById('chart').clientWidth);
+
+/** @type {dbox.ChartConfig} */
+var config = {
+  size: {
+    width: width,
+    height: 360,
+    margin: { top: 16, right: 24, bottom: 48, left: 56 }
+  },
+  xAxis: { enabled: true, scale: 'band', text: 'Year' },
+  yAxis: { enabled: true, scale: 'linear', minZero: true, text: 'Area cleared (km²)' },
+  legendEnabled: false
+};
+
+dbox
+  .chart(config)
+  .bindTo('#chart')
+  .data({ csv: 'data.csv' })
+  .layer(dbox.bars)
+  .x('year')
+  .y('km2')
+  .fill('year')
+  .colors(['#2a78d6'])
+  .end()
+  .draw();
+```
+{/* /example */}
+
+<details>
+<summary>index.html</summary>
+
+{/* example: columns/index.html */}
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Columns: dbox example</title>
+<style>:root{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}</style>
+</head>
+<body>
+<div id="chart"></div>
+<p>Source: INPE PRODES, Legal Amazon.</p>
+<script src="https://cdn.jsdelivr.net/npm/d3@4.13.0/build/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@2.2.0/dist/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tip@0.9.1/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.3.1/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dboxjs/core@0.2.2/dist/dbox.min.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
+```
+{/* /example */}
+
+</details>
+
+## Data
+
+Source: INPE PRODES, the area of forest cleared each year in Brazil's Legal Amazon, in km², from 1988 to 2025. The example loads [data.csv](pathname:///examples/columns/data.csv): two columns, `year` and `km2`, one row per year.
+
+The CSV is text. The bars layer turns its `x` and `y` columns into numbers, so `year` arrives as the number `1988`, not the string `"1988"`: compare it with numbers.
+
+## Options used
+
+- `size`: the width of `#chart`, at least 300 px; a height of 360 px; and the margins around the plot.
+- `xAxis`: `scale: 'band'` gives each year its own slot; `text` is the axis title.
+- `yAxis`: `scale: 'linear'` with `minZero: true`, so every bar starts at zero; `text` is the axis title.
+- `legendEnabled: false`: one series needs no key.
+- `bindTo('#chart')`: the element to draw into.
+- `data({ csv: 'data.csv' })`: dbox loads the file itself, with d3 v4's `d3.csv`.
+- `layer(dbox.bars)`, then `x('year')` and `y('km2')`: the columns on each axis.
+- `fill('year')` and `colors(['#2a78d6'])`: the bar colours follow the year, and the one colour in the list goes to every year.
+- `end()`, then `draw()`: back to the chart, then draw it.
+
+## On a phone
+
+The chart takes the width of `#chart` when it draws: 324 px on a 390 px phone. The 38 year labels don't fit, so dbox shows one in every few (every seventh on that phone: 1988, 1995, … 2023) and hides the rest; it never turns them sideways or cuts them. Every bar is still drawn.
+
+## Known limits
+
+- The chart draws once, at the width it finds. It doesn't redraw when the window is resized or the phone turns; draw it again for the new width.
+- Which year labels show isn't an option: dbox picks them to fit.
+- When every value fits over its column, dbox prints the values above the columns, shortened with no unit: 29,059 shows as 29.1, 7,000 as 7 and 5,012 as 5.0. On a narrower chart, such as the one above, they don't fit and none shows. The [expected image](pathname:///examples/columns/expected.png), drawn 1,248 px wide, has them. The types declare no option to turn them off or change their format.
+- Hovering a bar shows dbox's default tooltip: the year and the value, such as 1995 and 29,059. The types don't declare a way to change it on plain bars.

@@ -12,7 +12,9 @@
     "prebuild": "npm run fetch-dbox",
     "prestart": "npm run fetch-dbox",
     "typecheck": "tsc -p tsconfig.examples.json",
-    "pretypecheck": "npm run fetch-dbox"
+    "pretypecheck": "npm run fetch-dbox",
+    "sync-examples": "node scripts/sync-examples.mjs",
+    "check:examples": "node scripts/sync-examples.mjs --check"
   },
   "dependencies": {
     "@mdx-js/react": "^3.1.1",
