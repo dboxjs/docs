@@ -116,6 +116,12 @@ const config = {
       }),
     ],
   ],
+  themes: [
+    [
+      '@easyops-cn/docusaurus-search-local',
+      { hashed: true, docsRouteBasePath: '/', indexBlog: false },
+    ],
+  ],
   themeConfig: {
     navbar: {
       title: 'dbox',
@@ -124,7 +130,7 @@ const config = {
         { href: 'https://github.com/dboxjs', label: 'GitHub', position: 'right' },
       ],
     },
-    prism: { theme: themes.github, darkTheme: themes.dracula },
+    prism: { theme: themes.github, darkTheme: themes.vsDark },
   },
 };
 

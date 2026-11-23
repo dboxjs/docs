@@ -1,1 +1,54 @@
-/* Site theme overrides. */
+/* Site theme: dbox blue, the gallery's font stack and its dark background.
+ *
+ * The brand blue is #2a78d6 (the first categorical colour). As text it is 4.4:1 on
+ * white and 3.9:1 on #1a1a19, short of 4.5:1, so links use a darker shade of the same
+ * hue in light mode and a lighter one in dark mode. The brand blue itself stays on the
+ * navbar's accent line, where it is not text.
+ *
+ * Contrast of each shade used as text on the page background:
+ *   light, on #ffffff: primary #2364b4 5.9, dark #1f5ba3 6.8, darker #1c5191 8.0,
+ *     darkest #194880 9.2, light #266ec5 5.1.
+ *   dark, on #1a1a19: primary #6ea3e3 6.6, dark #5c98e0 5.8, darker #4b8ddc 5.1,
+ *     light #7faee6 7.6, lighter #90b9ea 8.6, lightest #a1c3ed 9.6.
+ * The -lighter and -lightest shades in light mode and -darkest in dark mode are for
+ * borders and fills only.
+ *
+ * Infima's own rules carry two :not(#\#) terms, which weigh as two ids; the same terms here
+ * give these variables equal weight, and this file loads later, so it wins.
+ */
+:root:not(#\#):not(#\#) {
+  --dbox-brand: #2a78d6;
+  --ifm-font-family-base: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ifm-color-primary: #2364b4;
+  --ifm-color-primary-dark: #1f5ba3;
+  --ifm-color-primary-darker: #1c5191;
+  --ifm-color-primary-darkest: #194880;
+  --ifm-color-primary-light: #266ec5;
+  --ifm-color-primary-lighter: #3a85dc;
+  --ifm-color-primary-lightest: #5c98e0;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme='dark']:not(#\#):not(#\#) {
+  --ifm-background-color: #1a1a19;
+  --ifm-background-surface-color: #222221;
+  --ifm-color-primary: #6ea3e3;
+  --ifm-color-primary-dark: #5c98e0;
+  --ifm-color-primary-darker: #4b8ddc;
+  --ifm-color-primary-darkest: #3a82d8;
+  --ifm-color-primary-light: #7faee6;
+  --ifm-color-primary-lighter: #90b9ea;
+  --ifm-color-primary-lightest: #a1c3ed;
+  /* Dark text on the light blue buttons. */
+  --ifm-button-color: #1a1a19;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.1);
+}
+
+.navbar {
+  border-bottom: 2px solid var(--dbox-brand);
+}
+
+[data-theme='dark'] .navbar,
+[data-theme='dark'] .footer {
+  background-color: #1a1a19;
+}

@@ -297,3 +297,92 @@ test('no page teaches a window.require stand-in', async ({}, testInfo) => {
   expect(STAND_IN.test('window.require = function () {}')).toBe(true);
   expect(STAND_IN.test('if (window.require === undefined) {}')).toBe(false);
 });
+
+// ---------------------------------------------------------------------------
+// Task B12: look and search.
+// ---------------------------------------------------------------------------
+
+// Relative luminance and contrast, WCAG 2.x. Takes "rgb(r, g, b)" or "rgba(...)".
+function luminance(css) {
+  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// Puts the site in a colour mode by its own toggle, with the browser's preference set
+// to the opposite so a site that only followed the preference would fail. On a phone the
+// toggle sits in the menu drawer, which is closed again afterwards.
+async function siteMode(page, mode) {
+  await page.emulateMedia({ colorScheme: mode === 'dark' ? 'light' : 'dark' });
+  const html = page.locator('html');
+  const toggle = page.getByRole('button', { name: /switch between dark and light mode/i });
+  const menu = page.getByRole('button', { name: /toggle navigation bar/i });
+  const inDrawer = await menu.isVisible();
+  for (let i = 0; i < 3 && (await html.getAttribute('data-theme')) !== mode; i++) {
+    if (inDrawer) await menu.click();
+    // Disabled until the page has hydrated.
+    await expect(toggle).toBeEnabled();
+    await toggle.click();
+    if (inDrawer) await page.getByRole('button', { name: /close navigation bar/i }).click();
+  }
+  await expect(html).toHaveAttribute('data-theme', mode);
+}
+
+for (const mode of ['light', 'dark']) {
+  test(`links are readable in ${mode} mode`, async ({ page }) => {
+    await page.goto('/docs/getting-started');
+    await siteMode(page, mode);
+    const links = page.locator('article p a[href]:not(.hash-link)');
+    expect(await links.count(), 'the page has prose links').toBeGreaterThan(0);
+    // Every prose link on the page, not just the first. Links fade their colour in, so poll
+    // until the colours have settled.
+    await expect(async () => {
+      const seen = await links.evaluateAll((els, fallback) => els.map((a) => {
+        // The page background: the first non-transparent one up the tree, else the browser canvas.
+        let bg = 'rgba(0, 0, 0, 0)';
+        for (let n = a; n && /rgba\(.*, 0\)|transparent/.test(bg); n = n.parentElement) bg = getComputedStyle(n).backgroundColor;
+        if (/rgba\(.*, 0\)|transparent/.test(bg)) bg = fallback;
+        return { text: a.textContent.slice(0, 30), color: getComputedStyle(a).color, bg };
+      }), mode === 'dark' ? 'rgb(26, 26, 25)' : 'rgb(255, 255, 255)');
+      for (const l of seen) expect(contrast(l.color, l.bg), `${mode}: link "${l.text}" ${l.color} on ${l.bg}`).toBeGreaterThanOrEqual(4.5);
+    }).toPass({ timeout: 5000 });
+  });
+}
+
+test("the example follows the site's colour mode", async ({ page }) => {
+  await routeCdn(page);
+  await page.goto('/docs/charts/columns');
+  const bodyLuminance = async () => {
+    const doc = await (await page.locator('article iframe').first().elementHandle()).contentFrame();
+    await doc.waitForFunction(() => document.querySelectorAll('#chart rect').length > 3, null, { timeout: 15000 });
+    return luminance(await doc.evaluate(() => getComputedStyle(document.body).backgroundColor));
+  };
+  await siteMode(page, 'light');
+  await expect.poll(bodyLuminance, { message: 'light mode: the iframe body is light' }).toBeGreaterThan(0.8);
+  await siteMode(page, 'dark');
+  await expect.poll(bodyLuminance, { message: 'dark mode: the iframe body is dark' }).toBeLessThan(0.2);
+});
+
+test('search finds a chart page', async ({ page }) => {
+  // The build wrote the index the search reads.
+  const build = path.join(__dirname, '..', 'build');
+  expect(fs.readdirSync(build).filter((f) => /^search-index.*\.json$/.test(f)).length, 'search-index*.json in build/').toBeGreaterThan(0);
+  await page.goto('/docs/');
+  // On a phone the search is a button beside the menu; on desktop it is a box. Both open the same field.
+  const box = page.getByPlaceholder('Search', { exact: false }).first();
+  if (!(await box.isVisible())) await page.getByRole('button', { name: /^search/i }).first().click();
+  await box.fill('heatmap');
+  // The results are options, not anchors: choosing one navigates. The chart page's own
+  // result is the one titled exactly "Heatmap" (the reference's is "Interface: Heatmap").
+  const result = page.getByRole('option').filter({ has: page.locator('[class*=hitTitle]', { hasText: /^Heatmap$/ }) });
+  await expect(result, 'a result titled Heatmap').toHaveCount(1, { timeout: 15000 });
+  await result.click();
+  await expect(page).toHaveURL(/\/docs\/charts\/heatmap(#.*)?$/);
+});
+

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useColorMode } from '@docusaurus/theme-common';
 
@@ -11,17 +11,31 @@ import { useColorMode } from '@docusaurus/theme-common';
  * plain <a>, not Link: the broken-link checker doesn't know static files, so
  * tests/site.spec.js requests each one instead.
  *
- * The iframe's color-scheme follows the site's colour mode, and the example
- * page (color-scheme: light dark, Canvas colours) follows the iframe.
+ * The example page (color-scheme: light dark, Canvas colours) is set to the site's
+ * colour mode from here, since the iframe's own color-scheme does not reach it.
  */
 export default function Example({ name, height }) {
   const { colorMode } = useColorMode();
   const page = useBaseUrl(`/examples/${name}/index.html`);
   const expected = useBaseUrl(`/examples/${name}/expected.png`);
+  const frame = useRef(null);
+
+  // The iframe element's color-scheme only styles its own backdrop. The example page
+  // says `color-scheme: light dark`, so it would follow the browser's preference and
+  // ignore the site's toggle. The frame is same-origin, so the page's root gets the
+  // site's mode directly, on load and whenever the toggle moves.
+  const apply = () => {
+    try {
+      frame.current.contentDocument.documentElement.style.colorScheme = colorMode;
+    } catch (e) { /* not reachable: leave the example to the browser */ }
+  };
+  useEffect(apply, [colorMode]);
 
   return (
     <div style={{ marginBottom: 'var(--ifm-leading)' }}>
       <iframe
+        ref={frame}
+        onLoad={apply}
         src={page}
         title={`${name} example`}
         style={{
